@@ -18369,6 +18369,16 @@ table.cw-cost-warning-table {
     return item?.metrics?.find(([metricLabel]) => metricLabel === label)?.[1] || "";
   }
 
+  const procurementSupplierStatusLabels = new Map([
+    ["已储备", "意向储备"],
+    ["已准入", "准入储备"],
+    ["合作中", "合作中"]
+  ]);
+
+  function procurementSupplierStatusLabel(status) {
+    return procurementSupplierStatusLabels.get(status) ?? status;
+  }
+
   function procurementSupplierMissingDocuments(item) {
     const requiredFields = [...new Set((item?.missingRequiredFields || []).filter(Boolean))];
     let documents = (item?.missingDocuments || [])
@@ -19617,7 +19627,7 @@ table.cw-cost-warning-table {
       if ((supplierMissing || supplierPoor || supplierQualification || supplierLegal) && label === "状态") {
         const chip = document.createElement("span");
         chip.className = `pb-supplier-status-chip ${value === "已储备" ? "is-reserved" : value === "已准入" ? "is-admitted" : "is-cooperating"}`;
-        chip.textContent = value;
+        chip.textContent = procurementSupplierStatusLabel(value);
         metric.append(metricLabel, chip);
         metrics.append(metric);
         return;
@@ -22344,14 +22354,14 @@ table.cw-cost-warning-table {
       if (missingTab) {
         addCell(createProcurementSupplierNameCell(row), "pb-supplier-name");
         addCell(createProcurementMissingDocumentsTrigger(row.supplierName, row.missingDocuments, 2));
-        addCell(row.status);
+        addCell(procurementSupplierStatusLabel(row.status));
         addCell(row.supplierType);
         addCell(row.buyer);
         addCell(createProcurementRelatedProjectsTrigger(row), "pb-related-project");
       } else if (poorTab) {
         addCell(createProcurementSupplierNameCell(row), "pb-supplier-name");
         addCell(row.currentStar, "pb-overdue");
-        addCell(row.supplierStatus);
+        addCell(procurementSupplierStatusLabel(row.supplierStatus));
         addCell(row.supplierType);
         addCell(row.buyer);
       } else if (qualificationTab) {
@@ -22361,14 +22371,14 @@ table.cw-cost-warning-table {
         expiryDate.textContent = row.qualificationExpiry;
         appendProcurementQualificationOverdue(expiryDate, row.qualificationExpiry);
         addCell(expiryDate, "pb-qualification-expired");
-        addCell(row.supplierStatus);
+        addCell(procurementSupplierStatusLabel(row.supplierStatus));
         addCell(row.supplierType);
         addCell(row.buyer);
       } else if (legalTab) {
         addCell(createProcurementSupplierNameCell(row), "pb-supplier-name");
         addCell(createProcurementLegalRiskCountTrigger(row.supplierName, "处罚类型", row.penaltyTypes));
         addCell(createProcurementLegalRiskCountTrigger(row.supplierName, "诉讼类型", row.litigationTypes));
-        addCell(row.supplierStatus);
+        addCell(procurementSupplierStatusLabel(row.supplierStatus));
         addCell(row.supplierType);
         addCell(row.buyer);
       } else {
@@ -22554,9 +22564,10 @@ table.cw-cost-warning-table {
     const supplierName = row.supplierName || "供应商";
     const projects = [...new Set((row.relatedProjects || []).filter(Boolean))];
     const supplierStatus = row.supplierStatus || row.status;
+    const supplierStatusLabel = procurementSupplierStatusLabel(supplierStatus);
     const statusClass = supplierStatus === "已储备" ? "is-reserved" : supplierStatus === "已准入" ? "is-admitted" : "is-cooperating";
     const facts = [
-      ["供应商名称", supplierName], ["供应商状态", supplierStatus], ["引入类型", row.supplierType],
+      ["供应商名称", supplierName], ["供应商状态", supplierStatusLabel], ["引入类型", row.supplierType],
       ["主营类目", row.category], ["责任采购", row.buyer], ["关联项目", `${projects.length} 个`],
       ["成立时间", "—"], ["注册资本", "—"], ["法定代表人", "—"]
     ];
@@ -22578,12 +22589,12 @@ table.cw-cost-warning-table {
     const poorSupplierMarkup = `<dl class="pb-supplier-profile-facts">
       <div><dt>当前星级</dt><dd>${escapeHtml(row.currentStar || "—")}</dd></div>
       <div><dt>预警条件</dt><dd>动态评级 ＜ 2 星</dd></div>
-      <div><dt>供应商状态</dt><dd>${escapeHtml(supplierStatus || "—")}</dd></div>
+      <div><dt>供应商状态</dt><dd>${escapeHtml(supplierStatusLabel || "—")}</dd></div>
     </dl>`;
     const legalRiskMarkup = `<dl class="pb-supplier-profile-facts">
       <div><dt>处罚类型</dt><dd>${row.penaltyTypes.length} 项${row.penaltyTypes.length ? ` · ${escapeHtml(row.penaltyTypes.map((record) => record.type).join("、"))}` : ""}</dd></div>
       <div><dt>诉讼类型</dt><dd>${row.litigationTypes.length} 项${row.litigationTypes.length ? ` · ${escapeHtml(row.litigationTypes.map((record) => record.type).join("、"))}` : ""}</dd></div>
-      <div><dt>供应商状态</dt><dd>${escapeHtml(supplierStatus || "—")}</dd></div>
+      <div><dt>供应商状态</dt><dd>${escapeHtml(supplierStatusLabel || "—")}</dd></div>
     </dl>`;
     const riskSectionTitle = row.tabValue === 5 ? "资质有效性预警"
       : row.tabValue === 3 ? "劣质供应商预警"
@@ -22628,7 +22639,7 @@ table.cw-cost-warning-table {
             <div class="pb-supplier-profile-rating" data-pb-supplier-profile-rating></div>
             <div class="pb-supplier-profile-meta">
               <span>成立时间：<b>—</b></span>
-              <span class="pb-supplier-status-chip ${statusClass}">${escapeHtml(supplierStatus)}</span>
+              <span class="pb-supplier-status-chip ${statusClass}">${escapeHtml(supplierStatusLabel)}</span>
               <span>主营类目：<b>${escapeHtml(row.category || "—")}</b></span>
             </div>
             <div class="pb-supplier-profile-meta">
@@ -22719,11 +22730,11 @@ table.cw-cost-warning-table {
     supplierName.textContent = row.supplierName;
     const productName = document.createElement("p");
     productName.textContent = row.tabValue === 2
-      ? `${row.supplierType} · ${row.status}`
+      ? `${row.supplierType} · ${procurementSupplierStatusLabel(row.status)}`
       : row.tabValue === 5
       ? `${row.qualificationName} · ${row.status}`
       : row.tabValue === 4
-      ? `${row.supplierType} · ${row.supplierStatus}`
+      ? `${row.supplierType} · ${procurementSupplierStatusLabel(row.supplierStatus)}`
       : `${row.productName} · ${row.code.split(" · ")[0]}`;
     heroCopy.append(supplierName, productName);
     const risk = document.createElement("span");
@@ -22736,7 +22747,7 @@ table.cw-cost-warning-table {
     const detailFields = row.tabValue === 2 ? [
       ["供应商名称", row.supplierName],
       ["缺失资料", `${row.missingDocuments.length} 项`],
-      ["状态", row.status],
+      ["状态", procurementSupplierStatusLabel(row.status)],
       ["类型", row.supplierType],
       ["责任采购", row.buyer]
     ] : row.tabValue === 5 ? [
@@ -22749,7 +22760,7 @@ table.cw-cost-warning-table {
       ["供应商名称", row.supplierName],
       ["处罚类型", `${row.penaltyTypes.length} 项`],
       ["诉讼类型", `${row.litigationTypes.length} 项`],
-      ["状态", row.supplierStatus],
+      ["状态", procurementSupplierStatusLabel(row.supplierStatus)],
       ["引入类型", row.supplierType],
       ["责任采购", row.buyer]
     ] : [
@@ -22958,7 +22969,13 @@ table.cw-cost-warning-table {
           <button type="button" class="ui-search-clear" aria-label="清空产品名称" data-pb-supplier-risk-search-clear hidden>×</button>
         </div>
         <label class="unified-filter-field unified-input-group" data-pb-supplier-risk-default-only><span class="unified-field-name">项目类型</span><select aria-label="项目类型" data-pb-supplier-risk-filter="projectType"><option value="all">全部项目类型</option><option value="自研">自研</option><option value="自选">自选</option></select></label>
-        <label class="unified-filter-field unified-input-group" data-pb-supplier-risk-missing-only hidden><span class="unified-field-name">状态</span><select aria-label="供应商状态" data-pb-supplier-risk-filter="supplierStatus"><option value="all">全部状态</option><option value="已储备">已储备</option><option value="已准入">已准入</option><option value="合作中">合作中</option></select></label>
+        <label class="unified-filter-field unified-input-group" data-pb-supplier-risk-missing-only hidden>
+          <span class="unified-field-name">状态</span>
+          <select aria-label="供应商状态" data-pb-supplier-risk-filter="supplierStatus">
+            <option value="all">全部状态</option>
+            ${Array.from(procurementSupplierStatusLabels, ([value, label]) => `<option value="${value}">${label}</option>`).join("")}
+          </select>
+        </label>
         <label class="unified-filter-field unified-input-group" data-pb-supplier-risk-missing-only hidden><span class="unified-field-name">引入类型</span><select aria-label="引入类型" data-pb-supplier-risk-filter="introductionType"><option value="all">全部类型</option><option value="物料">物料</option><option value="整机">整机</option></select></label>
         <div class="pb-supplier-filter-field unified-filter-field unified-input-group"><span class="unified-field-name" data-pb-supplier-category-label>产品类目</span><button type="button" class="pb-supplier-filter-trigger" data-pb-supplier-category-trigger aria-label="选择三级产品类目" aria-haspopup="dialog" aria-expanded="false" aria-controls="pb-supplier-category-panel"><span data-pb-supplier-category-value>全部产品类目</span><i class="ui-dropdown-icon" aria-hidden="true"></i></button><div id="pb-supplier-category-panel" class="pb-supplier-category-popover" popover="auto" role="dialog" aria-label="选择三级产品类目" data-pb-supplier-category-panel></div></div>
         <div class="pb-supplier-filter-field unified-filter-field unified-input-group" data-pb-supplier-risk-default-only><span class="unified-field-name">品牌</span><button type="button" class="pb-supplier-filter-trigger" data-pb-supplier-brand-trigger aria-label="选择品牌" aria-haspopup="listbox" aria-expanded="false" aria-controls="pb-supplier-brand-panel"><span data-pb-supplier-brand-value>全部品牌</span><i class="ui-dropdown-icon" aria-hidden="true"></i></button><button type="button" class="pb-supplier-brand-clear" aria-label="清空品牌筛选" data-pb-supplier-brand-clear hidden>×</button><div id="pb-supplier-brand-panel" class="pb-supplier-brand-popover" popover="auto" role="listbox" aria-label="品牌" data-pb-supplier-brand-panel>${procurementSupplierRiskBrandOptions.map((brand) => `<button type="button" role="option" data-pb-supplier-brand-option="${brand}" aria-selected="false">${brand}</button>`).join("")}</div></div>
