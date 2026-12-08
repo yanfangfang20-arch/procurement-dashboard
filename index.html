@@ -16168,6 +16168,22 @@ window.dispatchEvent(new Event("dashboard:ready"));
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  .pb-qualification-certificate-number {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-1, 4px);
+    margin-top: 2px;
+    color: var(--pb-risk-data-label-color, #63738b);
+    font-size: var(--type-meta, 12px);
+    line-height: 18px;
+  }
+  .pb-qualification-certificate-number [data-date-raw] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
   #pb-risk.pb-risk-board-enhanced .pb-risk-data-card:is(.is-supplier-missing,.is-supplier-poor,.is-supplier-qualification,.is-supplier-legal) .pb-risk-data-metric {
     padding-inline: 7px;
   }
@@ -18267,6 +18283,11 @@ table.cw-cost-warning-table {
       ]
     }
   ];
+  const procurementSupplierQualificationTypes = {
+    businessLicense: "营业执照",
+    isoQuality: "ISO质量管理体系认证证书",
+    productionLicense: "生产许可证"
+  };
   const procurementSupplierRiskVariants = [
     null,
     {
@@ -18328,16 +18349,17 @@ table.cw-cost-warning-table {
       ]
     },
     {
-      total: 16,
       items: [
-        riskItem("合创科技 08", "供应商资质已到期", [["到期资质", "营业执照", "danger"], ["到期日期", "2026-10-18", "danger"], ["责任采购", "林悦"]], "合", "badge"),
-        riskItem("恒拓精密 10", "供应商资质已到期", [["到期资质", "ISO质量管理体系认证证书", "danger"], ["到期日期", "2026-10-24", "danger"], ["责任采购", "张岚"]], "恒", "badge"),
-        riskItem("盛川电器 11", "供应商资质已到期", [["到期资质", "营业执照", "danger"], ["到期日期", "2026-10-29", "danger"], ["责任采购", "刘畅"]], "盛", "badge"),
-        riskItem("华新智造 01", "供应商资质已到期", [["到期资质", "ISO质量管理体系认证证书", "danger"], ["到期日期", "2026-11-01", "danger"], ["责任采购", "周铭"]], "华", "badge"),
-        riskItem("森源智造 21", "供应商资质已到期", [["到期资质", "营业执照", "danger"], ["到期日期", "2026-11-02", "danger"], ["责任采购", "李晴"]], "森", "badge"),
-        riskItem("科泰精密 06", "供应商资质已到期", [["到期资质", "ISO质量管理体系认证证书", "danger"], ["到期日期", "2026-11-03", "danger"], ["责任采购", "陈晨"]], "科", "badge"),
-        riskItem("锦程电器 15", "供应商资质已到期", [["到期资质", "营业执照", "danger"], ["到期日期", "2026-11-05", "danger"], ["责任采购", "许宁"]], "锦", "badge"),
-        riskItem("合创科技 16", "供应商资质已到期", [["到期资质", "ISO质量管理体系认证证书", "danger"], ["到期日期", "2026-11-06", "danger"], ["责任采购", "赵宁"]], "合", "badge")
+        riskItem("合创科技 08", "供应商资质已到期", [["到期资质", procurementSupplierQualificationTypes.businessLicense, "danger"], ["到期日期", "2026-10-18", "danger"], ["责任采购", "林悦"]], "合", "badge"),
+        riskItem("恒拓精密 10", "供应商资质已到期", [["到期资质", procurementSupplierQualificationTypes.isoQuality, "danger"], ["到期日期", "2026-10-24", "danger"], ["责任采购", "张岚"]], "恒", "badge", { certificateNumber: "DEMO-ISO-001", certificateNumberIsSample: true }),
+        riskItem("示例供应商 A", "供应商资质已到期（示例）", [["到期资质", procurementSupplierQualificationTypes.productionLicense, "danger"], ["到期日期", "2026-10-26", "danger"], ["责任采购", "—"], ["状态", "合作中"], ["类型", "整机"]], "例", "badge"),
+        riskItem("盛川电器 11", "供应商资质已到期", [["到期资质", procurementSupplierQualificationTypes.businessLicense, "danger"], ["到期日期", "2026-10-29", "danger"], ["责任采购", "刘畅"]], "盛", "badge"),
+        riskItem("华新智造 01", "供应商资质已到期", [["到期资质", procurementSupplierQualificationTypes.isoQuality, "danger"], ["到期日期", "2026-11-01", "danger"], ["责任采购", "周铭"]], "华", "badge", { certificateNumber: "DEMO-ISO-002", certificateNumberIsSample: true }),
+        riskItem("森源智造 21", "供应商资质已到期", [["到期资质", procurementSupplierQualificationTypes.businessLicense, "danger"], ["到期日期", "2026-11-02", "danger"], ["责任采购", "李晴"]], "森", "badge"),
+        riskItem("科泰精密 06", "供应商资质已到期", [["到期资质", procurementSupplierQualificationTypes.isoQuality, "danger"], ["到期日期", "2026-11-03", "danger"], ["责任采购", "陈晨"]], "科", "badge", { certificateNumber: "DEMO-ISO-003", certificateNumberIsSample: true }),
+        riskItem("示例供应商 B", "供应商资质已到期（示例）", [["到期资质", procurementSupplierQualificationTypes.productionLicense, "danger"], ["到期日期", "2026-11-04", "danger"], ["责任采购", "—"], ["状态", "合作中"], ["类型", "整机"]], "例", "badge"),
+        riskItem("锦程电器 15", "供应商资质已到期", [["到期资质", procurementSupplierQualificationTypes.businessLicense, "danger"], ["到期日期", "2026-11-05", "danger"], ["责任采购", "许宁"]], "锦", "badge"),
+        riskItem("合创科技 16", "供应商资质已到期", [["到期资质", procurementSupplierQualificationTypes.isoQuality, "danger"], ["到期日期", "2026-11-06", "danger"], ["责任采购", "赵宁"]], "合", "badge", { certificateNumber: "DEMO-ISO-004", certificateNumberIsSample: true })
       ]
     }
   ];
@@ -18448,14 +18470,51 @@ table.cw-cost-warning-table {
     return date.toISOString().slice(0, 10);
   }
 
-  function procurementQualificationOverdueDays(value) {
+  function procurementQualificationDaysSinceExpiry(value) {
     const match = String(value || "").trim().match(/^(\d{2}|\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
-    if (!match) return 0;
+    if (!match) return null;
     const year = Number(match[1]) + (match[1].length === 2 ? 2000 : 0);
-    const expiryDay = Date.UTC(year, Number(match[2]) - 1, Number(match[3]));
+    const month = Number(match[2]) - 1;
+    const day = Number(match[3]);
+    const expiry = new Date(Date.UTC(year, month, day));
+    if (expiry.getUTCFullYear() !== year || expiry.getUTCMonth() !== month || expiry.getUTCDate() !== day) return null;
     const today = new Date();
     const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-    return Math.max(0, Math.floor((todayDay - expiryDay) / 86400000));
+    return (todayDay - expiry.getTime()) / 86400000;
+  }
+
+  function procurementQualificationOverdueDays(value) {
+    return Math.max(0, procurementQualificationDaysSinceExpiry(value) ?? 0);
+  }
+
+  function getProcurementSupplierQualificationWarnings() {
+    const names = Object.values(procurementSupplierQualificationTypes);
+    return procurementSupplierRiskVariants[5].items.filter((item) => {
+      if (!names.includes(procurementRiskMetric(item, "到期资质"))) return false;
+      const days = procurementQualificationDaysSinceExpiry(procurementRiskMetric(item, "到期日期"));
+      return days !== null && days >= 0;
+    });
+  }
+
+  function procurementSupplierQualificationCertificate(row) {
+    if (row?.qualificationName !== procurementSupplierQualificationTypes.isoQuality) return null;
+    return {
+      label: row.qualificationCertificateNumberIsSample ? "证书编号（示例）" : "证书编号",
+      number: row.qualificationCertificateNumber || "—"
+    };
+  }
+
+  function appendProcurementSupplierQualificationCertificate(container, row) {
+    const certificate = procurementSupplierQualificationCertificate(row);
+    if (!certificate) return;
+    const note = document.createElement("span");
+    note.className = "pb-qualification-certificate-number";
+    const number = document.createElement("span");
+    number.dataset.dateRaw = "";
+    number.textContent = certificate.number;
+    number.title = certificate.number;
+    note.append(certificate.label + "：", number);
+    container.append(note);
   }
 
   function appendProcurementQualificationOverdue(container, dateValue) {
@@ -18557,10 +18616,10 @@ table.cw-cost-warning-table {
     const definition = procurementSupplierRiskVariants[tabValue] || procurementSupplierRiskVariants[1];
     const items = tabValue === 2
       ? (definition.items || []).map(normalizeProcurementSupplierMissingItem).filter((item) => item.missingDocuments.length)
-      : definition.items || [];
+      : tabValue === 5 ? getProcurementSupplierQualificationWarnings() : definition.items || [];
     const startDates = ["2026-09-09", "2026-08-14", "2026-09-18", "2026-09-26", "2026-10-02", "2026-10-08", "2026-10-15", "2026-10-20"];
     const endDates = ["2026-10-11", "2026-09-16", "2026-10-20", "2026-10-24", "2026-10-29", "2026-11-03", "2026-11-10", "2026-11-18"];
-    return Array.from({ length: definition.total }, (_, rowIndex) => {
+    return Array.from({ length: tabValue === 5 ? items.length : definition.total }, (_, rowIndex) => {
       const baseIndex = rowIndex % items.length;
       const cycle = Math.floor(rowIndex / items.length);
       const item = items[baseIndex];
@@ -18575,8 +18634,8 @@ table.cw-cost-warning-table {
         : item;
       const metaIndex = linkedSupplierInformationIndex >= 0 ? linkedSupplierInformationIndex : baseIndex;
       const meta = procurementSupplierProductMeta[metaIndex % procurementSupplierProductMeta.length];
-      const planStart = procurementDateOffset(startDates[baseIndex], cycle * 3);
-      const planEnd = procurementDateOffset(endDates[baseIndex], cycle * 3);
+      const planStart = tabValue === 5 ? "" : procurementDateOffset(startDates[baseIndex], cycle * 3);
+      const planEnd = tabValue === 5 ? "" : procurementDateOffset(endDates[baseIndex], cycle * 3);
       const metricDelay = Number.parseInt(procurementRiskMetric(item, "整体延期") || procurementRiskMetric(item, "延期"), 10);
       const delayDays = tabValue === 1 ? (Number.isFinite(metricDelay) ? metricDelay + cycle : 5 + baseIndex + cycle) : null;
       const linkedIntroduction = [2, 5].includes(tabValue)
@@ -18640,6 +18699,8 @@ table.cw-cost-warning-table {
         missingDocuments: tabValue === 2 ? [...(item.missingDocuments || [])] : [],
         qualificationName: tabValue === 5 ? procurementRiskMetric(item, "到期资质") : "",
         qualificationExpiry: tabValue === 5 ? procurementRiskMetric(item, "到期日期") : "",
+        qualificationCertificateNumber: tabValue === 5 ? String(item.certificateNumber ?? "").trim() : "",
+        qualificationCertificateNumberIsSample: tabValue === 5 && item.certificateNumberIsSample === true,
         riskReason: item.subtitle,
         riskValue: item.metrics?.[0]?.[1] || "—"
       };
@@ -18759,7 +18820,7 @@ table.cw-cost-warning-table {
         ],
         "5": [{
           scope: "供应商已上传资质",
-          detail: "营业执照、ISO质量管理体系认证证书等。",
+          detail: Object.values(procurementSupplierQualificationTypes).join("、") + "。",
           metric: "资质到期",
           threshold: "触发预警"
         }],
@@ -19123,16 +19184,17 @@ table.cw-cost-warning-table {
   }
 
   function getProcurementSupplierRiskPreview(type) {
-    if (!supplierRiskPreviews.has(type)) {
-      const rows = buildProcurementSupplierRiskRows(type);
-      const items = rows.map((row) => ({
-        ...row.previewItem,
-        chain: row.chain,
-        supplierRow: row
-      }));
-      supplierRiskPreviews.set(type, { total: rows.length, items });
-    }
-    return supplierRiskPreviews.get(type);
+    const cached = type === 5 ? null : supplierRiskPreviews.get(type);
+    if (cached) return cached;
+    const rows = buildProcurementSupplierRiskRows(type);
+    const items = rows.map((row) => ({
+      ...row.previewItem,
+      chain: row.chain,
+      supplierRow: row
+    }));
+    const preview = { total: rows.length, items };
+    if (type !== 5) supplierRiskPreviews.set(type, preview);
+    return preview;
   }
 
   function syncProcurementRiskHeaderChain(card, categoryIndex, items) {
@@ -19640,6 +19702,7 @@ table.cw-cost-warning-table {
       if (inlineDeliveryHint) appendProcurementDeliveryOverdue(metricValue, progressHint);
       metricValue.title = metricValue.textContent;
       metric.append(metricLabel, metricValue);
+      if (supplierQualification && label === "到期资质") appendProcurementSupplierQualificationCertificate(metric, supplierRow);
       if (belowValueHint) {
         const hint = document.createElement("em");
         hint.textContent = progressHint;
@@ -19946,7 +20009,7 @@ table.cw-cost-warning-table {
   function getProcurementRiskFilterCount(categoryIndex, optionValue) {
     if (categoryIndex !== 0) return null;
     const type = Number(optionValue);
-    if (type === 1) return getProcurementSupplierRiskPreview(type).total;
+    if (type === 1 || type === 5) return getProcurementSupplierRiskPreview(type).total;
     return procurementSupplierRiskVariants[type]?.total ?? null;
   }
 
@@ -22366,7 +22429,8 @@ table.cw-cost-warning-table {
         addCell(row.buyer);
       } else if (qualificationTab) {
         addCell(createProcurementSupplierNameCell(row), "pb-supplier-name");
-        addCell(row.qualificationName);
+        const qualificationCell = addCell(row.qualificationName);
+        appendProcurementSupplierQualificationCertificate(qualificationCell, row);
         const expiryDate = document.createElement("span");
         expiryDate.textContent = row.qualificationExpiry;
         appendProcurementQualificationOverdue(expiryDate, row.qualificationExpiry);
@@ -22581,10 +22645,12 @@ table.cw-cost-warning-table {
       ? `<table class="pb-supplier-detail-missing-table"><thead><tr><th>序号</th><th>缺失内容</th></tr></thead><tbody>${row.missingDocuments.map((documentName, index) => `<tr><td>${String(index + 1).padStart(2, "0")}</td><td>${escapeHtml(documentName)}</td></tr>`).join("")}</tbody></table>`
       : '<p class="pb-supplier-profile-empty">暂无缺失资料</p>';
     const qualificationOverdue = procurementQualificationOverdueDays(row.qualificationExpiry);
+    const qualificationCertificate = procurementSupplierQualificationCertificate(row);
     const qualificationMarkup = `<dl class="pb-supplier-profile-facts">
       <div><dt>到期资质</dt><dd>${escapeHtml(row.qualificationName || "—")}</dd></div>
       <div><dt>到期日期</dt><dd>${escapeHtml(row.qualificationExpiry || "—")}${qualificationOverdue ? `<span class="pb-qualification-overdue">（超期${qualificationOverdue}天）</span>` : ""}</dd></div>
       <div><dt>资质状态</dt><dd>${escapeHtml(row.status || "—")}</dd></div>
+      ${qualificationCertificate ? `<div><dt>${qualificationCertificate.label}</dt><dd data-date-raw>${escapeHtml(qualificationCertificate.number)}</dd></div>` : ""}
     </dl>`;
     const poorSupplierMarkup = `<dl class="pb-supplier-profile-facts">
       <div><dt>当前星级</dt><dd>${escapeHtml(row.currentStar || "—")}</dd></div>
