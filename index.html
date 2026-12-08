@@ -755,7 +755,7 @@ html[data-dashboard-boot="error"] .boot-mark i{animation:none;background:#91a5c4
     background: linear-gradient(100deg, var(--ps-soft), var(--ps-surface) 65%);
   }
   #plan-shipping :is(.ps-turnover-head, .ps-risk-head, .ps-stagnant-head, .ps-refurbishment-head, .ps-personnel-head) h3 { font-size: var(--type-card, 16px) !important; }
-  #plan-shipping :is(.ps-turnover-heading, .ps-refurbishment-title, .ps-personnel-title) { display: inline-flex; align-items: center; }
+  #plan-shipping :is(.ps-turnover-heading, .ps-risk-heading, .ps-refurbishment-title, .ps-personnel-title) { display: inline-flex; align-items: center; }
   body:has([data-ps-rule-help][aria-describedby="metric-tooltip"]) #metric-tooltip {
     max-width: calc(100% - 16px);
   }
@@ -10583,6 +10583,14 @@ function installPlanShippingDashboard() {
       intro: `<strong>${h(turnoverRules[0][0])}</strong>＝${h(turnoverRules[0][1])}`,
       details: turnoverRules.slice(1)
     },
+    "ps-risk-statistics-help": {
+      title: "统计规则",
+      intro: "统计<strong>爆款风险预警</strong>。",
+      details: [
+        ["爆款统计范围", "非C级品、非清仓品、非下市品，且近15天日均净销＞0的产品数据。"],
+        ["对外风险预警", "支持手动导入数据。"]
+      ]
+    },
     "ps-personnel-help": {
       title: "人员指标统计口径",
       intro: "按<strong>当前考核期</strong>汇总人员的采购单和关联请购单。",
@@ -13863,7 +13871,10 @@ function installPlanShippingDashboard() {
           <section class="ps-risk" id="ps-risk-panel" aria-labelledby="ps-risk-title">
             <header class="ps-risk-head">
               <div class="ps-risk-title">
-                <h3 id="ps-risk-title">风险预警</h3>
+                <div class="ps-risk-heading">
+                  <h3 id="ps-risk-title">风险预警</h3>
+                  ${planRuleHelp("ps-risk-statistics-help")}
+                </div>
                 <div class="ps-turnover-seasons" role="group" aria-label="风险预警季品筛选">
                   ${turnoverSeasons.map(({ key, label }) =>
                     `<button type="button" data-ps-risk-season="${h(key)}">${h(label)} <span>0</span></button>`).join("")}
