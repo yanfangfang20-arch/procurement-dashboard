@@ -18402,11 +18402,15 @@ table.cw-cost-warning-table {
   }
 
   function procurementSupplierMissingDocuments(item) {
+    const requiredFieldWarning = "必填字段未填写";
+    const requiresFieldWarning = procurementSupplierStatusLabel(procurementRiskMetric(item, "状态")) === "意向储备";
     const requiredFields = [...new Set((item?.missingRequiredFields || []).filter(Boolean))];
-    let documents = (item?.missingDocuments || [])
-      .filter(Boolean)
-      .filter((documentName) => documentName !== "必填字段未填写");
-    if (requiredFields.length) documents.unshift(`必填字段未填写（${requiredFields.join("、")}）`);
+    let documents = (item?.missingDocuments || []).filter((documentName) => {
+      if (!documentName || documentName === requiredFieldWarning) return false;
+      if (/^必填字段未填写[（(]/.test(documentName)) return requiresFieldWarning && !requiredFields.length;
+      return true;
+    });
+    if (requiresFieldWarning && requiredFields.length) documents.unshift(`${requiredFieldWarning}（${requiredFields.join("、")}）`);
 
     if (item?.visitedFactory) {
       const hasProcessingAgreement = item.hasProcessingAgreement === true;
@@ -18615,10 +18619,11 @@ table.cw-cost-warning-table {
   function buildProcurementSupplierRiskRows(tabValue) {
     const definition = procurementSupplierRiskVariants[tabValue] || procurementSupplierRiskVariants[1];
     const items = tabValue === 2
-      ? (definition.items || []).map(normalizeProcurementSupplierMissingItem).filter((item) => item.missingDocuments.length)
+      ? (definition.items || []).map(normalizeProcurementSupplierMissingItem)
       : tabValue === 5 ? getProcurementSupplierQualificationWarnings() : definition.items || [];
     const startDates = ["2026-09-09", "2026-08-14", "2026-09-18", "2026-09-26", "2026-10-02", "2026-10-08", "2026-10-15", "2026-10-20"];
     const endDates = ["2026-10-11", "2026-09-16", "2026-10-20", "2026-10-24", "2026-10-29", "2026-11-03", "2026-11-10", "2026-11-18"];
+    if (!items.length) return [];
     return Array.from({ length: tabValue === 5 ? items.length : definition.total }, (_, rowIndex) => {
       const baseIndex = rowIndex % items.length;
       const cycle = Math.floor(rowIndex / items.length);
@@ -18704,9 +18709,11 @@ table.cw-cost-warning-table {
         riskReason: item.subtitle,
         riskValue: item.metrics?.[0]?.[1] || "—"
       };
-    }).filter((row) => tabValue !== 1
-      || row.delayedTasks.length > 0
-      || (row.status === "未完成" && row.delayDays > 0));
+    }).filter((row) => {
+      if (tabValue === 2) return row.missingDocuments.length > 0;
+      if (tabValue === 1) return row.delayedTasks.length > 0 || (row.status === "未完成" && row.delayDays > 0);
+      return true;
+    });
   }
 
   const procurementProjectRiskRows = procurementRiskTop8Data[2].items.map((item, index) => {
@@ -18798,7 +18805,7 @@ table.cw-cost-warning-table {
         "2": [
           {
             scope: "必填字段",
-            detail: "任一必填字段未填写即预警，并在“必填字段未填写”后用括号展示具体缺失字段名称。",
+            detail: "意向储备供应商任一必填字段未填写即预警，并在“必填字段未填写”后用括号展示具体缺失字段名称。",
             metric: "必填字段未填写",
             threshold: "触发预警"
           },
@@ -20009,7 +20016,7 @@ table.cw-cost-warning-table {
   function getProcurementRiskFilterCount(categoryIndex, optionValue) {
     if (categoryIndex !== 0) return null;
     const type = Number(optionValue);
-    if (type === 1 || type === 5) return getProcurementSupplierRiskPreview(type).total;
+    if ([1, 2, 5].includes(type)) return getProcurementSupplierRiskPreview(type).total;
     return procurementSupplierRiskVariants[type]?.total ?? null;
   }
 
