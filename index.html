@@ -5187,10 +5187,7 @@ function materialCollectedAt(record) {
 const materialQuoteMarkets = [
   { key: "spot", label: "全国现货市场" },
   { key: "scrap", label: "全国废旧市场" },
-  { key: "futures", label: "全国期货市场" },
-  { key: "ferroalloy", label: "铁合金数据", singlePrice: true },
-  { key: "stainless", label: "不锈钢数据", singlePrice: true },
-  { key: "charge", label: "炉料数据", singlePrice: true }
+  { key: "stainless", label: "不锈钢数据" }
 ];
 
 function materialQuoteMarket(record) {
@@ -5205,7 +5202,7 @@ function materialQuoteMarket(record) {
 }
 
 function materialMarketUsesSinglePrice(market) {
-  return materialQuoteMarkets.some(({ key, singlePrice }) => key === market && singlePrice);
+  return market === "ferroalloy" || market === "stainless" || market === "charge";
 }
 
 function materialQuoteUsesNameWithMaterial(record) {
@@ -5383,23 +5380,11 @@ function filterMaterialWarningRows(rows, query = "", { market = "", includeDetai
 }
 
 const materialWarningExampleQuotes = {
-  ferroalloy: [
-    { name: "钛铁", quoteSpec: "FeTi30-A(25基)", quoteMarket: "上海铁合金", quoteRemark: "无",
-      today: 14050, previousPrice: 13100 },
-    { name: "硅铁", quoteSpec: "FeSi75", quoteMarket: "上海铁合金", quoteRemark: "无",
-      today: 5420, previousPrice: 5750, referencePrice: 5600 }
-  ],
   stainless: [
     { name: "430/2B卷板", quoteSpec: "430/2B", quoteMarket: "无锡不锈钢", quoteSpecification: "1.5*1219",
       quoteMill: "太钢", quoteRemark: "含税切边", today: 8020, previousPrice: 7500, referencePrice: 7650 },
     { name: "316L/2B卷板", quoteSpec: "316L/2B", quoteMarket: "佛山不锈钢", quoteSpecification: "2.0*1219",
       quoteMill: "联众", quoteRemark: "含税", today: 27100, previousPrice: 28900 }
-  ],
-  charge: [
-    { name: "钢坯", quoteSpec: "20MnSi(低合金)", quoteMarket: "唐山炉料", quoteSpecification: "150*150",
-      quoteRemark: "含税现款出厂价", today: 3150, previousPrice: 2930 },
-    { name: "焦炭", quoteMarket: "唐山炉料", quoteSpecification: "准一级", quoteRemark: "含税到厂",
-      today: 2045, previousPrice: 2000, referencePrice: 1890 }
   ]
 };
 
@@ -5444,7 +5429,8 @@ function p2(initialType = Ip, {
   const tableSorts = { ...sorts };
   let type = initialType;
   let page = initialPage;
-  let materialMarket = initialMarket;
+  let materialMarket = materialQuoteMarkets.some(({ key }) => key === initialMarket)
+    ? initialMarket : materialQuoteMarkets[0].key;
   let pageRows = [];
 
   const dropdown = (name, label, options, selected) => `<label class="unified-input-group">
