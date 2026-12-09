@@ -5081,11 +5081,11 @@ function renderCostWarningTable(host, rows, { type, emptyMessage, sort }) {
   if (focusedField) scroll.querySelector(`[data-cw-warning-sort="${CSS.escape(focusedField)}"]`)?.focus({ preventScroll: true });
 }
 
-function renderCostWarningTablePreview(host, type, items, chain) {
+function renderCostWarningTablePreview(host, type, items, chain, query = "") {
   const warningRows = items.map(item => item.tableRecord);
   const emptyMessage = type === 1 && !Object.keys(procurementFeeTargets).length
     ? quoteRateSetupMessage
-    : type === 4 ? "当前暂无已确认的大额波动。"
+    : type === 4 ? (query ? "暂无符合搜索条件的物料预警。" : "当前暂无已确认的大额波动。")
     : (chain === "all" ? "暂无" : "当前链群暂无") + Hi[type];
   let rows = [];
   const paint = () => {
@@ -5263,7 +5263,23 @@ function activeCostWarningRows(type, period) {
     .map(s2).filter(record => !mt(record));
 }
 
-function p2(initialType = Ip, { query = "", page: initialPage = 1, productFilters = {}, sorts = costWarningPreviewSorts } = {}) {
+function filterMaterialWarningRows(rows, query = "", includeDetails = false) {
+  const normalize = value => value.normalize("NFKC").toLowerCase();
+  const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
+  if (!terms.length) return rows;
+  return rows.filter(record => {
+    const fields = [record.name, record.model, record.quoteMarket];
+    if (includeDetails) fields.push(record.quoteSpec, record.owner, record.supplier, record.category, record.categoryLevel3, record.source);
+    const searchable = normalize(fields.join(" "));
+    return terms.every(term => searchable.includes(term));
+  });
+}
+
+function p2(initialType = Ip, {
+  query = initialType === 4 ? (window.__PROCUREMENT_COST_WARNING__?.materialPreviewQuery ?? "") : "",
+  materialPreview = initialType === 4 && Boolean(query.trim()) && query === window.__PROCUREMENT_COST_WARNING__?.materialPreviewQuery,
+  page: initialPage = 1, productFilters = {}, sorts = costWarningPreviewSorts
+} = {}) {
   const period = { ...Ge("risk") };
   const facets = window.__PROCUREMENT_RISK_FACETS__;
   const initialCategory = productFilters.category ?? facets.chainName(costWarningChain) ?? "";
@@ -5318,22 +5334,20 @@ function p2(initialType = Ip, { query = "", page: initialPage = 1, productFilter
   }
 
   function paint() {
-    const keyword = type === 4 ? search.value.trim().toLowerCase() : search.value.trim();
+    const keyword = search.value.trim();
     const { category, season, buyer } = filterValues();
     const records = activeCostWarningRows(type, period);
     if (type !== 4) updateBuyers(records, buyer);
-    const rows = records.filter(record => {
-      if (type !== 4) {
-        if (category && !facets.matches(record.chainName || record.chain, category)) return false;
-        if (buyer && buyerName(record) !== buyer) return false;
-        if (season) {
-          const value = season === "两季品" ? quoteManagementFeeScope(record) : costLedgerSeason(record);
-          if (value !== season) return false;
-        }
+    const rows = type === 4 ? filterMaterialWarningRows(records, keyword, !materialPreview) : records.filter(record => {
+      if (category && !facets.matches(record.chainName || record.chain, category)) return false;
+      if (buyer && buyerName(record) !== buyer) return false;
+      if (season) {
+        const value = season === "两季品" ? quoteManagementFeeScope(record) : costLedgerSeason(record);
+        if (value !== season) return false;
       }
       const matchText = [record.owner, record.name, record.model, record.supplier, record.category,
         record.categoryLevel3, record.quoteSpec, record.quoteMarket, record.source].join(" ");
-      return !keyword || (type === 4 ? matchText.toLowerCase() : matchText).includes(keyword);
+      return !keyword || matchText.includes(keyword);
     });
     const sort = tableSorts[type];
     const ordered = sort ? _r(rows, sort, costWarningTableValue) : rows;
@@ -5341,7 +5355,7 @@ function p2(initialType = Ip, { query = "", page: initialPage = 1, productFilter
     page = Math.min(Math.max(1, page), Math.max(1, Math.ceil(ordered.length / pageSize)));
     pageRows = ordered.slice((page - 1) * pageSize, page * pageSize);
     const emptyMessage = type === 1 && !Object.keys(procurementFeeTargets).length ? quoteRateSetupMessage
-      : type === 4 ? "当前范围暂无已确认的大额波动"
+      : type === 4 ? (keyword ? "暂无符合搜索条件的物料预警。" : "当前范围暂无已确认的大额波动")
       : keyword || category || season || buyer ? "暂无符合筛选条件的预警" : "当前范围暂无此类预警";
     renderCostWarningTable(table, pageRows, { type, emptyMessage, sort });
     pager.innerHTML = tt(ordered.length, page, pageSize, { sizeKey: "cw-pages" });
@@ -5352,7 +5366,8 @@ function p2(initialType = Ip, { query = "", page: initialPage = 1, productFilter
     drawer.dataset.metricDetailTab = String(type);
     filterGroup.hidden = type === 4;
     quoteImport.hidden = type !== 0;
-    const label = type === 4 ? "搜索品名 / 材质 / 地区或市场" : "采购人员 / 产品 / 供应商";
+    const label = type === 4 ? (materialPreview ? "搜索品名 / 地区或市场" : "搜索品名 / 材质 / 地区或市场")
+      : "采购人员 / 产品 / 供应商";
     search.placeholder = label;
     search.setAttribute("aria-label", label);
     if (type === 4) {
@@ -5399,7 +5414,7 @@ function p2(initialType = Ip, { query = "", page: initialPage = 1, productFilter
     if (!id) return;
     const row = pageRows.find(record => Dp(type, record) === id);
     if (row?.type === 4) {
-      openMaterialWarningEvidence(row, () => p2(4, { query: search.value.trim(), page, sorts: tableSorts }));
+      openMaterialWarningEvidence(row, () => p2(4, { query: search.value.trim(), materialPreview, page, sorts: tableSorts }));
     } else if (row) {
       pC(row);
     }
@@ -5447,10 +5462,13 @@ window.__PROCUREMENT_COST_WARNING__ = {
   },
   renderTablePreview: renderCostWarningTablePreview,
   warningIdentity: Dp,
-  getPreview(type, period) {
-    const rows = activeCostWarningRows(type, period);
+  materialPreviewQuery: "",
+  getPreview(type, period, query = "") {
+    const keyword = type === 4 ? query.trim() : "";
+    const records = activeCostWarningRows(type, period);
+    const rows = keyword ? filterMaterialWarningRows(records, keyword) : records;
     const items = rows.map(record => ({ chain: record.chainName || record.chain, tableRecord: record }));
-    return { total: rows.length, items, table: true, version: costWarningRevision };
+    return { total: rows.length, items, table: true, version: costWarningRevision, query: keyword };
   }
 };
 function c2(e,returnToWarnings=!0,title=(e===0||e===3&&returnToWarnings)?costQuoteSource:Hi[e]){
@@ -19186,7 +19204,8 @@ table.cw-cost-warning-table {
     }
     if (categoryIndex === 1) {
       const type = Number(getProcurementRiskFilterSelect(card)?.value || 0);
-      return window.__PROCUREMENT_COST_WARNING__?.getPreview(type);
+      const warnings = window.__PROCUREMENT_COST_WARNING__;
+      return warnings?.getPreview(type, undefined, warnings.materialPreviewQuery);
     }
     if (categoryIndex === 5) {
       const items = procurementRiskTop8Data[5].items;
@@ -19215,10 +19234,59 @@ table.cw-cost-warning-table {
     return preview;
   }
 
+  function syncProcurementMaterialRiskSearch(card, head, visible) {
+    const existing = head?.querySelector(":scope > .pb-material-risk-search");
+    if (!visible) {
+      existing?.remove();
+      return;
+    }
+    if (!head || existing) return;
+    const warnings = window.__PROCUREMENT_COST_WARNING__;
+    const field = document.createElement("div");
+    field.className = "pb-material-risk-search";
+    field.innerHTML = `<div class="ui-search-field unified-input-group ui-business-search">
+      <input type="search" class="ui-search-input" autocomplete="off" data-pb-material-risk-query
+        placeholder="搜索品名 / 地区或市场" aria-label="搜索品名或地区市场">
+      <button type="button" class="ui-search-clear" aria-label="清空物料搜索">×</button>
+    </div>`;
+    const search = field.querySelector("input");
+    const clear = field.querySelector("button");
+    search.value = warnings.materialPreviewQuery;
+    clear.hidden = !search.value;
+    let timer;
+    const render = () => {
+      if (field.isConnected && getProcurementRiskFilterSelect(card)?.value === "4") renderProcurementRiskTop8(card, 1);
+    };
+    const apply = (immediate = false) => {
+      warnings.materialPreviewQuery = search.value;
+      clear.hidden = !search.value;
+      clearTimeout(timer);
+      if (immediate) render();
+      else timer = setTimeout(render, 220);
+    };
+    search.addEventListener("compositionstart", () => clearTimeout(timer));
+    search.addEventListener("compositionend", () => apply());
+    search.addEventListener("input", (event) => { if (!event.isComposing) apply(); });
+    search.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.isComposing) {
+        event.preventDefault();
+        apply(true);
+      }
+    });
+    clear.addEventListener("click", () => {
+      search.value = "";
+      apply(true);
+      search.focus({ preventScroll: true });
+    });
+    head.insertBefore(field, head.querySelector(":scope > .link"));
+  }
+
   function syncProcurementRiskHeaderChain(card, categoryIndex, items) {
     if (!(categoryIndex in riskChainSelections)) return "all";
     const head = card.querySelector(":scope > .rhead");
-    if (categoryIndex === 1 && getProcurementRiskFilterSelect(card)?.value === "4") {
+    const material = categoryIndex === 1 && getProcurementRiskFilterSelect(card)?.value === "4";
+    if (categoryIndex === 1) syncProcurementMaterialRiskSearch(card, head, material);
+    if (material) {
       head?.querySelector(":scope > [data-pb-risk-chain-group]")?.remove();
       return "all";
     }
@@ -21738,7 +21806,8 @@ table.cw-cost-warning-table {
 
     const typeKey = getProcurementRiskFilterSelect(card)?.value || "default";
     const seasonKey = categoryIndex === 3 ? ":" + deliveryRiskSeason : "";
-    const definitionKey = `${categoryIndex}:${typeKey}${definition.version == null ? "" : "@" + definition.version}:${chain}${seasonKey}`;
+    const queryKey = definition.query ? ":" + definition.query : "";
+    const definitionKey = `${categoryIndex}:${typeKey}${definition.version == null ? "" : "@" + definition.version}:${chain}${seasonKey}${queryKey}`;
     const currentGrid = card.querySelector(":scope > .pb-risk-top8-grid, :scope > .pb-risk-project-list, :scope > .cw-cost-warning-list");
     if (currentGrid?.dataset.pbRiskDefinition === definitionKey) return;
     currentGrid?.remove();
@@ -21750,7 +21819,7 @@ table.cw-cost-warning-table {
       const list = document.createElement("div");
       list.className = "cw-cost-warning-list";
       list.dataset.pbRiskDefinition = definitionKey;
-      window.__PROCUREMENT_COST_WARNING__.renderTablePreview(list, Number(typeKey), items, chain);
+      window.__PROCUREMENT_COST_WARNING__.renderTablePreview(list, Number(typeKey), items, chain, definition.query);
       card.append(list);
       return;
     }
@@ -24265,7 +24334,7 @@ table.cw-cost-warning-table {
 #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > h3 {
   grid-area: title;
 }
-#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > :is(.pb-risk-filter-shell, .pb-risk-chain-group, .link) {
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > :is(.pb-risk-filter-shell, .pb-risk-chain-group, .pb-material-risk-search, .link) {
   border-inline-start: 1px solid var(--color-border, #dce5f0);
   padding-inline-start: 10px;
 }
@@ -24280,9 +24349,14 @@ table.cw-cost-warning-table {
   max-width: 100%;
   flex-wrap: wrap;
 }
-#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > .pb-risk-chain-group {
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > :is(.pb-risk-chain-group, .pb-material-risk-search) {
   grid-area: chain;
 }
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > .pb-material-risk-search {
+  width: min(100%, 280px);
+  min-width: 0;
+}
+#pb-risk .pb-material-risk-search .ui-search-field { width: 100%; }
 #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > .link {
   grid-area: action;
   justify-self: end;
@@ -24295,10 +24369,10 @@ table.cw-cost-warning-table {
     grid-template-columns: max-content minmax(0, 1fr) max-content;
     grid-template-areas: "title types types" "chain chain action";
   }
-  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead:not(:has(> .pb-risk-chain-group)) {
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead:not(:has(> :is(.pb-risk-chain-group, .pb-material-risk-search))) {
     grid-template-areas: "title types action";
   }
-  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > .pb-risk-chain-group {
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > :is(.pb-risk-chain-group, .pb-material-risk-search) {
     padding-inline-start: 0;
     border-inline-start: 0;
   }
@@ -24308,11 +24382,11 @@ table.cw-cost-warning-table {
     grid-template-columns: minmax(0, 1fr) max-content;
     grid-template-areas: "title title" "types types" "chain action";
   }
-  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead:not(:has(> .pb-risk-chain-group)) {
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead:not(:has(> :is(.pb-risk-chain-group, .pb-material-risk-search))) {
     grid-template-areas: "title title" "types types" "action action";
   }
   #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > .pb-risk-filter-shell,
-  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead:not(:has(> .pb-risk-chain-group)) > .link {
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead:not(:has(> :is(.pb-risk-chain-group, .pb-material-risk-search))) > .link {
     padding-inline-start: 0;
     border-inline-start: 0;
   }
@@ -24322,7 +24396,7 @@ table.cw-cost-warning-table {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "title" "types" "chain" "action";
   }
-  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead:not(:has(> .pb-risk-chain-group)) {
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead:not(:has(> :is(.pb-risk-chain-group, .pb-material-risk-search))) {
     grid-template-areas: "title" "types" "action";
   }
   #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > .link {
