@@ -5119,7 +5119,10 @@ function renderCostWarningTablePreview(host, type, items, chain, query = "", mat
       rows = ordered.slice(0, type === 3 ? 8 : 10);
     }
     renderCostWarningTable(host, rows, { type, emptyMessage, sort, materialMarket });
-    if (type === 4) host.insertAdjacentHTML("afterbegin", '<div class="cw-material-source">' + materialQuoteSourceText(materialMarket) + '</div>');
+    if (type === 4) {
+      const source = materialQuoteSourceText(materialMarket, warningRows.some(record => record.example));
+      host.insertAdjacentHTML("afterbegin", '<div class="cw-material-source">' + source + '</div>');
+    }
   };
   host.addEventListener("click", event => {
     const sort = event.target.closest("[data-cw-warning-sort]");
@@ -5252,7 +5255,7 @@ function materialQuoteEvidenceTable(quotes, label, showPriceRange) {
   }
   columns.push(
     [quotes[0]?.quoteField === "价格" ? "价格" : "均价", record => priceCell(record, "today")],
-    ["采集时间（北京时间）", record => h(materialCollectedAt(record) || "待补")],
+    ["采集时间（北京时间）", record => h(record.example ? "—" : materialCollectedAt(record) || "待补")],
     ["备注", materialQuoteRemarkCell]
   );
   const headers = columns.map(([name]) => name);
@@ -5262,7 +5265,7 @@ function materialQuoteEvidenceTable(quotes, label, showPriceRange) {
     : '<p class="note">此区间暂无有效逐日报价。</p>';
 }
 
-function materialQuoteSourceText(market = "") {
+function materialQuoteSourceText(market = "", showDemo = false) {
   const group = materialMarketUsesSinglePrice(market) ? market : "";
   const feeds = ccmnMaterialArchive.feeds.filter(feed => (feed.marketGroup || "") === group);
   const collectedAt = feeds.map(feed => feed.collectedAt).filter(Boolean).sort().at(-1) ||
@@ -5276,7 +5279,8 @@ function materialQuoteSourceText(market = "") {
   const link = group
     ? materialQuoteUrl(feeds.find(feed => feed.count > 0)?.url) || "https://www.ccmn.cn/historyprice/"
     : materialQuoteSourcePage;
-  return `<span>数据来源：<a class="link" href="${h(link)}" target="_blank" rel="noopener noreferrer">${materialQuoteSource}</a></span><span>${h(info + count + status)}</span>`;
+  const mark = showDemo ? '<span class="tag">演示</span>' : "";
+  return `<span>数据来源：<a class="link" href="${h(link)}" target="_blank" rel="noopener noreferrer">${materialQuoteSource}</a></span><span>${h(info + count + status)}</span>${mark}`;
 }
 
 function downloadMaterialWarningQuotes(record) {
@@ -5305,7 +5309,7 @@ function downloadMaterialWarningQuotes(record) {
   const layout = singlePrice
     ? { numericColumns: [7, 8], widths: [20, 18, 14, 18, 14, 18, 14, 16, 16, 24, 26, 72] }
     : { numericColumns: [7, 8, 9], widths: [20, 14, 18, 14, 12, 14, 12, 18, 16, 16, 26, 72] };
-  np(headers, [], name, { sheets, layout });
+  np(headers, [], record.example ? "演示-" + name : name, { sheets, layout });
   K("已导出近30、60、90天的逐日报价");
 }
 
@@ -5324,7 +5328,7 @@ function openMaterialWarningEvidence(record, backToList = () => p2(4)) {
   V("核验依据 · " + name, `
     <div class="cw-material-evidence" data-date-raw data-drawer-no-tabs>
       <section>
-        <h3>上一交易日及对比日</h3>
+        <h3>上一交易日及对比日${record.example ? ' <span class="tag">演示</span>' : ""}</h3>
         ${materialQuoteEvidenceTable([record, previous].filter(Boolean), "上一交易日及对比日", showPriceRange)}
         ${fromChange ? `<p class="note">对比日${priceLabel}按原站公布的涨跌金额反算：${materialPriceText(record.today)} − （${materialPriceText(record.quoteChange)}）= ${materialPriceText(previousPrice, record.unit)}。</p>` : ""}
       </section>
@@ -5382,6 +5386,55 @@ function filterMaterialWarningRows(rows, query = "", { market = "", includeDetai
     const searchable = normalize(fields.join(" "));
     return terms.every(term => searchable.includes(term));
   });
+}
+
+const materialWarningExampleQuotes = {
+  ferroalloy: [
+    { name: "钛铁", quoteSpec: "FeTi30-A(25基)", quoteMarket: "上海铁合金", quoteRemark: "无",
+      today: 14050, previousPrice: 13100 },
+    { name: "硅铁", quoteSpec: "FeSi75", quoteMarket: "上海铁合金", quoteRemark: "无",
+      today: 5420, previousPrice: 5750, referencePrice: 5600 }
+  ],
+  stainless: [
+    { name: "430/2B卷板", quoteSpec: "430/2B", quoteMarket: "无锡不锈钢", quoteSpecification: "1.5*1219",
+      quoteMill: "太钢", quoteRemark: "含税切边", today: 8020, previousPrice: 7500, referencePrice: 7650 },
+    { name: "316L/2B卷板", quoteSpec: "316L/2B", quoteMarket: "佛山不锈钢", quoteSpecification: "2.0*1219",
+      quoteMill: "联众", quoteRemark: "含税", today: 27100, previousPrice: 28900 }
+  ],
+  charge: [
+    { name: "钢坯", quoteSpec: "20MnSi(低合金)", quoteMarket: "唐山炉料", quoteSpecification: "150*150",
+      quoteRemark: "含税现款出厂价", today: 3150, previousPrice: 2930 },
+    { name: "焦炭", quoteMarket: "唐山炉料", quoteSpecification: "准一级", quoteRemark: "含税到厂",
+      today: 2045, previousPrice: 2000, referencePrice: 1890 }
+  ]
+};
+
+function materialWarningExamples(market) {
+  if (!Object.hasOwn(materialWarningExampleQuotes, market)) return [];
+  const date = "2026-12-08";
+  const historyLength = Math.max(...materialQuoteWindows);
+  const dates = Array.from({ length: historyLength }, (_, index) => q(date, index - historyLength))
+    .filter(materialQuoteIsTradingDay);
+  return materialWarningExampleQuotes[market].map(({ previousPrice, referencePrice = previousPrice, ...quote }) => {
+    const base = { ...quote, type: 4, quoteField: "价格", unit: "", example: true };
+    const history = dates.map((day, index) => {
+      const isPrevious = index === dates.length - 1;
+      return { ...base, date: day, today: isPrevious ? previousPrice : referencePrice,
+        quoteChange: isPrevious ? previousPrice - referencePrice : 0 };
+    });
+    const materialEvidence = {
+      previous: history.at(-1), previousPrice, fromChange: false,
+      windows: materialQuoteWindows.map(days => materialQuoteWindow(history, days, date))
+    };
+    const row = { ...base, date, quoteChange: quote.today - previousPrice, materialEvidence };
+    return { ...row, result: Sf(4, row) };
+  }).filter(row => row.result.status === "预警");
+}
+
+function materialWarningDisplayRows(records, query, market, includeDetails = false) {
+  const liveRows = filterMaterialWarningRows(records, "", { market });
+  const rows = liveRows.length ? liveRows : materialWarningExamples(market);
+  return filterMaterialWarningRows(rows, query, { includeDetails });
 }
 
 function p2(initialType = Ip, {
@@ -5456,7 +5509,7 @@ function p2(initialType = Ip, {
     const { category, season, buyer } = filterValues();
     const records = activeCostWarningRows(type, period);
     if (type !== 4) updateBuyers(records, buyer);
-    const rows = type === 4 ? filterMaterialWarningRows(records, keyword, { market: materialMarket, includeDetails: !materialPreview }) : records.filter(record => {
+    const rows = type === 4 ? materialWarningDisplayRows(records, keyword, materialMarket, !materialPreview) : records.filter(record => {
       if (category && !facets.matches(record.chainName || record.chain, category)) return false;
       if (buyer && buyerName(record) !== buyer) return false;
       if (season) {
@@ -5476,7 +5529,10 @@ function p2(initialType = Ip, {
       : type === 4 ? (keyword ? "暂无符合搜索条件的物料预警。" : "当前范围暂无已确认的大额波动")
       : keyword || category || season || buyer ? "暂无符合筛选条件的预警" : "当前范围暂无此类预警";
     renderCostWarningTable(table, pageRows, { type, emptyMessage, sort, materialMarket });
-    if (type === 4) b("#dialogsub").innerHTML = '<span class="cw-material-source">' + materialQuoteSourceText(materialMarket) + '</span>';
+    if (type === 4) {
+      const source = materialQuoteSourceText(materialMarket, rows.some(record => record.example));
+      b("#dialogsub").innerHTML = '<span class="cw-material-source">' + source + '</span>';
+    }
     pager.innerHTML = tt(ordered.length, page, pageSize, { sizeKey: "cw-pages" });
     vr(pager, next => { page = next; paint(); }, "cw-pages");
   }
@@ -5583,12 +5639,15 @@ window.__PROCUREMENT_COST_WARNING__ = {
   materialPreviewQuery: "",
   materialPreviewMarket: materialQuoteMarkets[0].key,
   mountMaterialQuoteMarketTabs,
-  getPreview(type, period, query = "", materialMarket = "") {
+  getPreview(type, period, query = "", materialMarket = "", showExamples = false) {
     const keyword = type === 4 ? query.trim() : "";
     const records = activeCostWarningRows(type, period);
-    const rows = type === 4 ? filterMaterialWarningRows(records, keyword, { market: materialMarket }) : records;
+    const rows = type !== 4 ? records : showExamples
+      ? materialWarningDisplayRows(records, keyword, materialMarket)
+      : filterMaterialWarningRows(records, keyword, { market: materialMarket });
     const items = rows.map(record => ({ chain: record.chainName || record.chain, tableRecord: record }));
-    return { total: rows.length, items, table: true, version: costWarningRevision, query: keyword, materialMarket: type === 4 ? materialMarket : "" };
+    return { total: rows.length, items, table: true, version: costWarningRevision, query: keyword,
+      materialMarket: type === 4 ? materialMarket : "", examples: rows.some(record => record.example) };
   }
 };
 function c2(e,returnToWarnings=!0,title=(e===0||e===3&&returnToWarnings)?costQuoteSource:Hi[e]){
@@ -19363,7 +19422,7 @@ table.cw-cost-warning-table {
     if (categoryIndex === 1) {
       const type = Number(getProcurementRiskFilterSelect(card)?.value || 0);
       const warnings = window.__PROCUREMENT_COST_WARNING__;
-      return warnings?.getPreview(type, undefined, warnings.materialPreviewQuery, warnings.materialPreviewMarket);
+      return warnings?.getPreview(type, undefined, warnings.materialPreviewQuery, warnings.materialPreviewMarket, true);
     }
     if (categoryIndex === 5) {
       const items = procurementRiskTop8Data[5].items;
@@ -21971,7 +22030,7 @@ table.cw-cost-warning-table {
     const typeKey = getProcurementRiskFilterSelect(card)?.value || "default";
     const seasonKey = categoryIndex === 3 ? ":" + deliveryRiskSeason : "";
     const materialKey = definition.materialMarket ? ":" + JSON.stringify([definition.materialMarket, definition.query]) : "";
-    const definitionKey = `${categoryIndex}:${typeKey}${definition.version == null ? "" : "@" + definition.version}:${chain}${seasonKey}${materialKey}`;
+    const definitionKey = `${categoryIndex}:${typeKey}${definition.version == null ? "" : "@" + definition.version}:${chain}${seasonKey}${materialKey}${definition.examples ? ":demo" : ""}`;
     const currentGrid = card.querySelector(":scope > .pb-risk-top8-grid, :scope > .pb-risk-project-list, :scope > .cw-cost-warning-list");
     if (currentGrid?.dataset.pbRiskDefinition === definitionKey) return;
     currentGrid?.remove();
