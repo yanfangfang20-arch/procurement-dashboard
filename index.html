@@ -5033,7 +5033,7 @@ function costWarningTableCells(row) {
   return [product, stageBadge, text(row.owner) + chain, text(row.supplier), text(productType), ...numbers];
 }
 
-function renderCostWarningTable(host, rows, { type, emptyMessage, sort, materialMarket = "" }) {
+function renderCostWarningTable(host, rows, { type, emptyMessage, sort }) {
   const previous = host.querySelector(".cw-cost-warning-scroll");
   const left = previous?.scrollLeft || 0;
   const activeElement = document.activeElement;
@@ -5043,8 +5043,7 @@ function renderCostWarningTable(host, rows, { type, emptyMessage, sort, material
     textHeaders, numericColumns = [], widths: dataWidths, renderCells = costWarningTableCells, fieldHelp = {}
   } = costWarningTableColumns[type];
   const showSpuAction = type !== 4;
-  const showMaterialRemark = type === 4 &&
-    (materialMarketUsesSinglePrice(materialMarket) || rows.some(record => record.quoteField === "价格"));
+  const showMaterialRemark = type === 4;
   const widths = [...dataWidths];
   if (showSpuAction) widths.push([68, 0]);
   if (showMaterialRemark) widths.splice(-1, 0, [112, .9]);
@@ -5118,7 +5117,7 @@ function renderCostWarningTablePreview(host, type, items, chain, query = "", mat
     } else {
       rows = ordered.slice(0, type === 3 ? 8 : 10);
     }
-    renderCostWarningTable(host, rows, { type, emptyMessage, sort, materialMarket });
+    renderCostWarningTable(host, rows, { type, emptyMessage, sort });
     if (type === 4) {
       const source = materialQuoteSourceText(materialMarket, warningRows.some(record => record.example));
       host.insertAdjacentHTML("afterbegin", '<div class="cw-material-source">' + source + '</div>');
@@ -5242,8 +5241,8 @@ function mountMaterialQuoteMarketTabs(group, selected, onChange) {
 
 function materialQuoteRemarkCell(record) {
   const pricing = [record.quoteTax, record.unit].map(value => String(value ?? "").trim()).filter(Boolean).join(",");
-  const remark = record.quoteField === "价格" ? record.quoteRemark
-    : [pricing, String(record.quoteNote ?? "").trim()].filter(Boolean).join(" · ");
+  const remark = record.quoteRemark ?? (record.quoteField === "价格" ? ""
+    : [pricing, String(record.quoteNote ?? "").trim()].filter(Boolean).join(" · "));
   return remark ? h(remark) : '<span class="muted">—</span>';
 }
 
@@ -5528,7 +5527,7 @@ function p2(initialType = Ip, {
     const emptyMessage = type === 1 && !Object.keys(procurementFeeTargets).length ? quoteRateSetupMessage
       : type === 4 ? (keyword ? "暂无符合搜索条件的物料预警。" : "当前范围暂无已确认的大额波动")
       : keyword || category || season || buyer ? "暂无符合筛选条件的预警" : "当前范围暂无此类预警";
-    renderCostWarningTable(table, pageRows, { type, emptyMessage, sort, materialMarket });
+    renderCostWarningTable(table, pageRows, { type, emptyMessage, sort });
     if (type === 4) {
       const source = materialQuoteSourceText(materialMarket, rows.some(record => record.example));
       b("#dialogsub").innerHTML = '<span class="cw-material-source">' + source + '</span>';
