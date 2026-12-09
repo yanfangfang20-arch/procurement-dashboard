@@ -5138,7 +5138,7 @@ function costWarningMaterialCells(record) {
   const subtext = value => `<small class="cw-material-meta">${h(value)}</small>`;
   const rate = value => `<span class="${materialWarningIsOver(value) ? "red" : Number.isFinite(value) ? "" : "muted"}">${h(materialRateText(value))}</span>`;
   return [
-    `<b>${h(record.name)}</b>`,
+    `<b>${h(materialQuoteDisplayName(record))}</b>`,
     h(record.quoteMarket) + (record.quoteTax ? subtext(record.quoteTax) : ""),
     h(materialPriceText(record.today, record.unit)) + subtext(record.date),
     rate(d.changeRate) + (materialQuoteIsValid(previousPrice) ? subtext("上期 " + materialPriceText(previousPrice)) : ""),
@@ -5184,6 +5184,24 @@ function materialQuoteMarket(record) {
   if (/不锈钢/.test(material)) return "stainless";
   if (/炉料/.test(material)) return "charge";
   return "spot";
+}
+
+function materialQuoteShowsPriceRange(record) {
+  const market = materialQuoteMarkets.find(({ key }) => key === materialQuoteMarket(record));
+  return market.showPriceRange && !/钛合金|不锈钢|炉料/.test([record.quoteMarket, record.name, record.quoteSpec].join(" "));
+}
+
+function materialQuoteDisplayName(record) {
+  const name = String(record.name ?? "").trim();
+  if (materialQuoteShowsPriceRange(record)) return name;
+
+  const material = String(record.quoteSpec ?? "").trim();
+  const materialKey = materialQuoteIdentityPart(material);
+  if (!materialKey || ["无", "暂无", "未填写", "n/a"].includes(materialKey)) return name;
+
+  const nameKey = materialQuoteIdentityPart(name);
+  if (nameKey === materialKey || nameKey.endsWith("-" + materialKey)) return name;
+  return [name, material].filter(Boolean).join("-");
 }
 
 function mountMaterialQuoteMarketTabs(group, selected, onChange) {
@@ -5251,10 +5269,11 @@ function downloadMaterialWarningQuotes(record) {
 
 function openMaterialWarningEvidence(record, backToList = () => p2(4)) {
   const { previous, previousPrice, fromChange } = record.materialEvidence;
-  const market = materialQuoteMarkets.find(({ key }) => key === materialQuoteMarket(record));
-  const showPriceRange = market.showPriceRange && !/钛合金|不锈钢|炉料/.test([record.quoteMarket, record.name, record.quoteSpec].join(" "));
+  const showPriceRange = materialQuoteShowsPriceRange(record);
   const { changeRate, windows } = record.result.d;
-  const name = [record.name, record.quoteSpec].filter(Boolean).join(" · ");
+  const name = showPriceRange
+    ? [record.name, record.quoteSpec].filter(Boolean).join(" · ")
+    : materialQuoteDisplayName(record);
   const formula = (baseline, rate) =>
     `（${materialPriceText(record.today)} ÷ ${materialPriceText(baseline)} − 1）× 100% = <b class="${materialWarningIsOver(rate) ? "red" : ""}">${materialRateText(rate)}</b>`;
   const rangeText = window => window.start + " 至 " + window.end;
@@ -5315,7 +5334,7 @@ function filterMaterialWarningRows(rows, query = "", { market = "", includeDetai
   return rows.filter(record => {
     if (market && materialQuoteMarket(record) !== market) return false;
     if (!terms.length) return true;
-    const fields = [record.name, record.model, record.quoteMarket];
+    const fields = [materialQuoteDisplayName(record), record.model, record.quoteMarket];
     if (includeDetails) fields.push(record.quoteSpec, record.owner, record.supplier, record.category, record.categoryLevel3, record.source);
     const searchable = normalize(fields.join(" "));
     return terms.every(term => searchable.includes(term));
