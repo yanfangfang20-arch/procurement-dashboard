@@ -5328,7 +5328,7 @@ function openMaterialWarningEvidence(record, backToList = () => p2(4)) {
     <div class="cw-material-evidence" data-date-raw data-drawer-no-tabs>
       <section>
         <h3>上一交易日及对比日${record.example ? ' <span class="tag">演示</span>' : ""}</h3>
-        ${materialQuoteEvidenceTable([record, previous].filter(Boolean), "上一交易日及对比日", showPriceRange)}
+        ${materialQuoteEvidenceTable([record, previous].filter(Boolean), "上一交易日及对比日", false)}
         ${fromChange ? `<p class="note">对比日${priceLabel}按原站公布的涨跌金额反算：${materialPriceText(record.today)} − （${materialPriceText(record.quoteChange)}）= ${materialPriceText(previousPrice, record.unit)}。</p>` : ""}
       </section>
       <section>
