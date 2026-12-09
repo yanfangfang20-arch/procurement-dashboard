@@ -5185,12 +5185,12 @@ function materialCollectedAt(record) {
 }
 
 const materialQuoteMarkets = [
-  { key: "spot", label: "全国现货市场", showPriceRange: true },
-  { key: "scrap", label: "全国废旧市场", showPriceRange: true },
-  { key: "futures", label: "全国期货市场", showPriceRange: true },
-  { key: "ferroalloy", label: "铁合金数据", showPriceRange: false },
-  { key: "stainless", label: "不锈钢数据", showPriceRange: false },
-  { key: "charge", label: "炉料数据", showPriceRange: false }
+  { key: "spot", label: "全国现货市场" },
+  { key: "scrap", label: "全国废旧市场" },
+  { key: "futures", label: "全国期货市场" },
+  { key: "ferroalloy", label: "铁合金数据", singlePrice: true },
+  { key: "stainless", label: "不锈钢数据", singlePrice: true },
+  { key: "charge", label: "炉料数据", singlePrice: true }
 ];
 
 function materialQuoteMarket(record) {
@@ -5205,17 +5205,17 @@ function materialQuoteMarket(record) {
 }
 
 function materialMarketUsesSinglePrice(market) {
-  return materialQuoteMarkets.some(({ key, showPriceRange }) => key === market && !showPriceRange);
+  return materialQuoteMarkets.some(({ key, singlePrice }) => key === market && singlePrice);
 }
 
-function materialQuoteShowsPriceRange(record) {
-  return record.quoteField !== "价格" && !materialMarketUsesSinglePrice(materialQuoteMarket(record)) &&
-    !/钛合金|不锈钢|炉料/.test([record.quoteMarket, record.name, record.quoteSpec].join(" "));
+function materialQuoteUsesNameWithMaterial(record) {
+  return record.quoteField === "价格" || materialMarketUsesSinglePrice(materialQuoteMarket(record)) ||
+    /钛合金|不锈钢|炉料/.test([record.quoteMarket, record.name, record.quoteSpec].join(" "));
 }
 
 function materialQuoteDisplayName(record) {
   const name = String(record.name ?? "").trim();
-  if (materialQuoteShowsPriceRange(record)) return name;
+  if (!materialQuoteUsesNameWithMaterial(record)) return name;
 
   const material = String(record.quoteSpec ?? "").trim();
   const materialKey = materialQuoteIdentityPart(material);
@@ -5246,21 +5246,17 @@ function materialQuoteRemarkCell(record) {
   return remark ? h(remark) : '<span class="muted">—</span>';
 }
 
-function materialQuoteEvidenceTable(quotes, label, showPriceRange) {
-  const priceCell = (record, key) => h(materialPriceText(record[key], record.unit));
-  const columns = [["报价日期", record => h(record.date)]];
-  if (showPriceRange) {
-    columns.push(["最低价", record => priceCell(record, "lowest")], ["最高价", record => priceCell(record, "highest")]);
-  }
-  columns.push(
-    [quotes[0]?.quoteField === "价格" ? "价格" : "均价", record => priceCell(record, "today")],
+function materialQuoteEvidenceTable(quotes, label) {
+  const columns = [
+    ["报价日期", record => h(record.date)],
+    [quotes[0]?.quoteField === "价格" ? "价格" : "均价", record => h(materialPriceText(record.today, record.unit))],
     ["采集时间（北京时间）", record => h(record.example ? "—" : materialCollectedAt(record) || "待补")],
     ["备注", materialQuoteRemarkCell]
-  );
+  ];
   const headers = columns.map(([name]) => name);
   const rows = quotes.map(record => columns.map(([, cell]) => cell(record)));
   return rows.length
-    ? `<div class="dp-table cw-material-quote-table" data-price-range="${showPriceRange}" tabindex="0" role="region" aria-label="${h(label)}">${le(headers, rows)}</div>`
+    ? `<div class="dp-table cw-material-quote-table" tabindex="0" role="region" aria-label="${h(label)}">${le(headers, rows)}</div>`
     : '<p class="note">此区间暂无有效逐日报价。</p>';
 }
 
@@ -5314,12 +5310,11 @@ function downloadMaterialWarningQuotes(record) {
 
 function openMaterialWarningEvidence(record, backToList = () => p2(4)) {
   const { previous, previousPrice, fromChange } = record.materialEvidence;
-  const showPriceRange = materialQuoteShowsPriceRange(record);
   const { changeRate, windows } = record.result.d;
   const priceLabel = record.quoteField === "价格" ? "价格" : "均价";
-  const name = showPriceRange
-    ? [record.name, record.quoteSpec].filter(Boolean).join(" · ")
-    : materialQuoteDisplayName(record);
+  const name = materialQuoteUsesNameWithMaterial(record)
+    ? materialQuoteDisplayName(record)
+    : [record.name, record.quoteSpec].filter(Boolean).join(" · ");
   const formula = (baseline, rate) =>
     `（${materialPriceText(record.today)} ÷ ${materialPriceText(baseline)} − 1）× 100% = <b class="${materialWarningIsOver(rate) ? "red" : ""}">${materialRateText(rate)}</b>`;
   const rangeText = window => window.start + " 至 " + window.end;
@@ -5328,7 +5323,7 @@ function openMaterialWarningEvidence(record, backToList = () => p2(4)) {
     <div class="cw-material-evidence" data-date-raw data-drawer-no-tabs>
       <section>
         <h3>上一交易日及对比日${record.example ? ' <span class="tag">演示</span>' : ""}</h3>
-        ${materialQuoteEvidenceTable([record, previous].filter(Boolean), "上一交易日及对比日", false)}
+        ${materialQuoteEvidenceTable([record, previous].filter(Boolean), "上一交易日及对比日")}
         ${fromChange ? `<p class="note">对比日${priceLabel}按原站公布的涨跌金额反算：${materialPriceText(record.today)} − （${materialPriceText(record.quoteChange)}）= ${materialPriceText(previousPrice, record.unit)}。</p>` : ""}
       </section>
       <section>
@@ -5356,7 +5351,7 @@ function openMaterialWarningEvidence(record, backToList = () => p2(4)) {
         </div>
         ${windows.map(window => `<details class="cw-material-window">
           <summary>近${window.days}天 <span>${rangeText(window)} · ${window.quotes.length} 条</span></summary>
-          ${materialQuoteEvidenceTable(window.quotes, "近" + window.days + "天逐日报价", showPriceRange)}
+          ${materialQuoteEvidenceTable(window.quotes, "近" + window.days + "天逐日报价")}
         </details>`).join("")}
         <p class="note">原站行情页会更新。历次采集的报价日期、价格和采集时间以本明细存档为准。</p>
       </section>
@@ -18109,9 +18104,7 @@ table.cw-cost-warning-table {
 .cw-material-window > :not(summary) { margin: 0 var(--space-2, 8px) var(--space-2, 8px); }
 .cw-material-quote-table { overscroll-behavior-inline: contain; }
 .cw-material-quote-table table { min-width: 630px; font-variant-numeric: tabular-nums; }
-.cw-material-quote-table[data-price-range="true"] table { min-width: 730px; }
-.cw-material-quote-table :is(th, td):nth-child(2),
-.cw-material-quote-table[data-price-range="true"] :is(th, td):is(:nth-child(3), :nth-child(4)) {
+.cw-material-quote-table :is(th, td):nth-child(2) {
   text-align: right;
   white-space: nowrap;
 }
