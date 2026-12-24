@@ -2616,11 +2616,21 @@ html[data-dashboard-boot="error"] .boot-mark i{animation:none;background:#91a5c4
   }
   :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix thead th.procurement-target-action { z-index:3; background:#f5f7fb; }
   :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix .procurement-target-action button { font-size:13px; font-weight:400; }
-  #savings-target-page .savings-target-note {font-size:13px; color:#617795;}
+  #savings-target-page .savings-people-empty {color:#617795; text-align:center; margin:22px 0;}
+  #savings-target-page .st-goal-matrix col:nth-child(2) {width:108px;}
+  #savings-target-page .st-goal-matrix .savings-annual {font-weight:600; color:#254264; background:#f9fbfe;}
+  #savings-target-page .st-goal-matrix thead th:nth-child(2) {font-weight:500; color:#425d80;}
+  #savings-target-page .st-matrix-wrap {scroll-padding-inline-start:176px;}
+  #savings-target-page .st-goal-matrix tbody td:not(.procurement-target-action) {padding-inline:3px;}
+  #savings-target-page .st-goal-matrix tbody [data-savings-total] {font-size:13px; letter-spacing:-0.35px; font-family:Arial,sans-serif;}
+  #savings-target-page .st-goal-matrix tbody .lt-target-input {padding-inline:2px; font-size:13px;}
+  @media (max-width:720px) {
+    #savings-target-page .st-goal-matrix :is(thead th,td).procurement-target-action {position:static;}
+  }
   #savings-target-page .st-goal-matrix .savings-total {font-variant-numeric:tabular-nums; overflow-wrap:anywhere;}
   #savings-target-page .st-goal-matrix .st-summary-row > .savings-total {color:#243d5a; font-weight:600; background:#f8fbff;}
-  #savings-target-page .st-goal-matrix .selection-target-subject {width:202px;}
-  #savings-target-page .st-goal-matrix[data-mode="month"] {min-width:1410px;}
+  #savings-target-page .st-goal-matrix .selection-target-subject {width:176px;}
+  #savings-target-page .st-goal-matrix[data-mode="month"] {min-width:1388px;}
   #savings-target-page .lt-target-autosave [role="status"] {color:var(--blue);}
   #pb-management .pm-metric-column > [data-pm-group=savings] {flex-grow:0;}
   #pb-management [data-pm-group=savings] .pm-activity-actual.is-met {color:var(--pm-green);}
@@ -5906,7 +5916,7 @@ function savingsAmountCents(value) {
   return Number.isSafeInteger(cents) ? cents : null;
 }
 function savingsMoney(cents) {
-  return cents == null ? "—" : (cents/100).toLocaleString("zh-CN", {maximumFractionDigits:2});
+  return ((cents ?? 0)/100).toLocaleString("zh-CN", {maximumFractionDigits:2});
 }
 function savingsTargetSnapshot() {
   const raw = savingsBackup ?? localStorage.getItem(savingsTargetKey);
@@ -5966,8 +5976,7 @@ function pmSavingsGroup(scope, links) {
     const actual = name === null ? departmentActual : actuals.get(name);
     const goal = name === null ? target : targets.get(name);
     const color = actual == null || goal == null ? "" : actual < goal ? " is-below" : " is-met";
-    const description = (actual == null ? "暂无实际金额" : "实际 " + savingsMoney(actual) + " 元") +
-      "，" + (goal == null ? "未配置目标" : "目标 " + savingsMoney(goal) + " 元");
+    const description = "实际 " + savingsMoney(actual) + " 元，目标 " + savingsMoney(goal) + " 元";
     return `<section class="pm-combined-group pm-activity" data-pm-group="savings" aria-label="降本增效">
       <div class="pm-combined-title"><h4>${pmGroupIcon("savings")}降本增效<button type="button" class="metric-help" data-manual-metric-help data-preserve-terms aria-label="查看降本增效统计口径" data-metric-rule="降本增效统计口径" data-pm-activity-rules="savings"></button></h4>
         <span class="pm-project-key">实际 / 目标（元）</span></div>
@@ -9318,7 +9327,7 @@ if (e.hasAttribute("data-pm-launch-rules")) {
   if (e.dataset.pmActivityRules === "savings") {
     Ej(s1(se, t), [
       { title:"实际金额", description:"取降本增效台账中采购部的总降本额。按月份和采购人员汇总，无法归属到具体人员的金额只计入部门全部链群。" },
-      { title:"目标金额", description:"取「系统管理 → 采购部目标 → 降本增效」中的个人月目标，按所选月份、季度或年度合计。无数据时显示「—」，明确填写的 0 保留为零。" },
+      { title:"目标金额", description:"取「系统管理 → 采购部目标 → 降本增效」中的个人月目标，按所选月份、季度或年度合计。缺少实际金额或目标时，对应位置显示 0。" },
       { title:"链群归属", description:"按系统配置的人员链群关系统计。关联多个链群时，各链群均显示该人员的金额，部门合计只计一次。" }
     ]);
     return;
@@ -11649,20 +11658,75 @@ function procurementSavingsFiles({getYear, read, commit, done}) {
   const headers = ["采购人员","月份","降本目标（元）"];
   const rowLimit = 3000;
   const guide = [
-    "从第 5 行填写。采购人员使用关键指标大盘中的姓名，月份格式为 YYYY/MM。每人每月一行。",
-    "降本目标以元为单位，最多两位小数。空白跳过，0 为有效目标。确认后仅覆盖同一人员、同一月份的已填目标。"
+    "第 5 行为示例，不参与导入。从第 6 行开始，每位采购人员填写一行，按月份填写降本目标。姓名须与钉钉一致。",
+    "降本目标以元为单位，最多两位小数。空白保留原值，0 为有效目标。仅覆盖同一人员、同一月份已填写的金额。"
   ];
-
+  const yearHeaders = year => Array.from({length:12},(_,i)=>year+"/"+String(i+1).padStart(2,"0"));
   function download() {
-    const year = getYear();
-    const rows = procurementMetricPeople.flatMap(({name}) =>
-      Array.from({length:12}, (_,i) => [name,year+"/"+String(i+1).padStart(2,"0"),""]));
-    np(headers, rows, "采购部降本增效目标导入模板", {
-      required:headers.slice(0,2), guide, layout:{widths:[24,22,28]}
+    const months = yearHeaders(getYear());
+    const fields = ["采购人员",...months];
+    np(fields, Array.from({length:95},()=>fields.map(()=>"")), "采购部降本增效目标导入模板", {
+      required:fields,guide,example:["张三",2000,...Array(11).fill(0)],
+      layout:{widths:[24,...months.map(()=>15)],numericColumns:months.map((_,i)=>i+1),rowHeight:26,frozenColumns:1}
     });
   }
-
   function parse(sheet) {
+    const label = cell => G5(cell).normalize("NFKC").replace(/\(钉钉名称\)$/,"").trim();
+    const start = sheet.findIndex((line,i)=>(line.sourceRow ?? i+1)<=4 && line.some(value=>label(value)==="采购人员"));
+    const header = Array.from(sheet[start] || [],label);
+    if (header.includes("月份") && header.includes("降本目标(元)")) return parseLegacy(sheet);
+    const rows = [], errors = [], sourceTable = [header];
+    const result = {rows,errors,sourceTable};
+    const headerRow = sheet[start]?.sourceRow || start+1 || 4;
+    const fail = (field,message)=>errors.push({row:headerRow,field,message});
+    if (header[0]!=="采购人员") {
+      fail("采购人员","请使用下载的降本目标模板，第一列填写采购人员");
+      return result;
+    }
+    const columns = new Map();
+    for (const [index,field] of header.entries()) {
+      if (!index || !field) continue;
+      const match = /^([1-9]\d{3})[/-]?(0?[1-9]|1[0-2])(?:[/-]0?1)?$/.exec(field);
+      if (!match) { fail(field,"月份表头请填写 YYYY/MM"); continue; }
+      const month = match[1]+"-"+match[2].padStart(2,"0");
+      if (!columns.has(month)) columns.set(month,[]);
+      const indexes = columns.get(month);
+      // 兼容原表中相邻的两个 1 月列。金额不一致时整批退回。
+      if (indexes.length && !(month.endsWith("-01") && indexes.length===1 && indexes[0]===1 && index===2)) fail(field,"月份表头重复");
+      indexes.push(index);
+    }
+    const year = Number(columns.keys().next().value?.slice(0,4));
+    if (!procurementKpiYears.includes(year) || columns.size!==12 || !yearHeaders(year).every(m=>columns.has(m.replace("/","-")))) {
+      fail("月份","请填写同一年度 1 至 12 月的完整表头，年份须在目标配置范围内");
+    }
+    if (errors.length) return result;
+    const roster = new Set(procurementMetricPeople.map(item=>item.name));
+    const seen = new Map();
+    for (let i=start+1; i<sheet.length; i++) {
+      const source = sheet[i], row = source.sourceRow ?? i+1;
+      const values = Array.from(source,v=>String(v??"").trim());
+      const buyer = values[0] || "";
+      if (/^(?:【示例】|（示例）|\(示例\)|示例)/.test(buyer) || !values.slice(1).some(Boolean)) continue;
+      sourceTable.push(Object.assign(values,{sourceRow:row}));
+      if (sourceTable.length > rowLimit+1) {errors.push({row,message:"单次最多导入 "+rowLimit+" 行"});break;}
+      if (!roster.has(buyer)) errors.push({row,field:header[0],message:"请填写采购关键指标大盘中的人员姓名"});
+      if (seen.has(buyer)) errors.push({row,field:header[0],message:"采购人员与第 "+seen.get(buyer)+" 行重复，每人只填写一行"});
+      seen.set(buyer,row);
+      if (values.some((v,j)=>v && !header[j])) errors.push({row,field:"月份",message:"金额所在列缺少月份表头"});
+      for (const [month,indexes] of columns) {
+        const amounts = indexes.map(j=>values[j]).filter(Boolean).map(savingsAmountCents);
+        if (!amounts.length) continue;
+        const field = month.replace("-","/");
+        if (amounts.some(v=>v==null)) errors.push({row,field,message:"请输入非负金额，最多两位小数"});
+        else if (new Set(amounts).size!==1) errors.push({row,field,message:"两列 1 月金额不一致，请只保留一个金额"});
+        else rows.push({month,buyer,cents:amounts[0]});
+      }
+    }
+    if (!rows.length && !errors.length) errors.push({row:6,field:"降本目标",message:"请至少填写一个降本目标"});
+    result.coverageMonths = [...new Set(rows.map(item=>item.month.replace("-","/")))].sort();
+    return result;
+  }
+  function parseLegacy(sheet) {
     const rows = [], errors = [], sourceTable = [headers];
     const result = {rows,errors,sourceTable};
     const normalize = value => G5(value).normalize("NFKC");
@@ -11726,7 +11790,7 @@ function procurementSavingsFiles({getYear, read, commit, done}) {
       if (previous == null) added++;
       else if (previous !== cents) updated++;
       if (preview.length < 10) preview.push([
-        h(buyer),month.replace("-","/"),previous == null ? "—" : $(previous/100,2),$(cents/100,2)
+        h(buyer),month.replace("-","/"),$((previous ?? 0)/100,2),$(cents/100,2)
       ]);
     }
     const unchanged = batch.rows.length - added - updated;
@@ -11739,8 +11803,8 @@ function procurementSavingsFiles({getYear, read, commit, done}) {
       dialog.innerHTML = `<header><h2 id="savings-target-review-title">核对${h(savingsTargetModule)}</h2>
         <button type="button" class="cec-close" data-savings-review-close aria-label="关闭">×</button></header>
         <div class="cec-import-body">
-          <p class="ui-import-coverage">新增 ${added} 条 · 更新 ${updated} 条 · 无变化 ${unchanged} 条</p>
-          ${batch.rows.length > preview.length ? `<p>预览前 10 条，共 ${batch.rows.length} 条</p>` : ""}
+          <p class="ui-import-coverage">新增 ${added} 项 · 更新 ${updated} 项 · 无变化 ${unchanged} 项</p>
+          ${batch.rows.length > preview.length ? `<p>预览前 10 项，共 ${batch.rows.length} 项月目标</p>` : ""}
           ${$I(["采购人员","月份","原目标（元）","降本目标（元）"],preview)}
         </div>
         <footer><div><button type="button" class="btn" data-savings-review-close>取消</button>
@@ -11798,7 +11862,8 @@ const procurementKpiYears = [...new Set([2024,2025,2026,...mr(1)])].sort((a,b)=>
 (() => {
   const route = "#system-procurement-savings-targets";
   const period = {mode:"month",year:Number(Mt().slice(0,4))};
-  const people = new Set(procurementMetricPeople.map(person=>person.name));
+  let chain = "all";
+  let people = new Set();
   const expanded = new Set(["savings"]);
   const pane = zm({
     route, id:"savings-target-page", title:"降本增效", group:"目标管理", menuOrder:40,
@@ -11809,15 +11874,13 @@ const procurementKpiYears = [...new Set([2024,2025,2026,...mr(1)])].sort((a,b)=>
       </select></label></header>
       <form class="lt-panel" data-preserve-terms novalidate>
         <div class="selection-target-toolbar">
-          <div class="savings-target-note">按采购人员填写月目标，季度和年度自动汇总。</div>
+          <div class="selection-target-chains" role="group" aria-label="降本增效目标链群">
+            ${["all",...ce.chains].map(tag=>`<button type="button" data-savings-chain="${h(tag)}" aria-controls="savings-goals-body">${tag==="all"?"全部":h(tag)}</button>`).join("")}
+          </div>
           <div class="cec-actions selection-target-actions" role="group" aria-label="降本目标数据操作">
             ${ul("import","导入数据",'id="savings-target-import" aria-haspopup="dialog"')}
             ${ul("download","下载模板",'id="savings-target-template"')}
             <button type="button" class="link" data-ui-import-history="${savingsTargetModule}" aria-haspopup="dialog">导入记录</button>
-            <div class="dp-period"><div class="period-segment" role="group" aria-label="降本目标维度">
-              ${[["month","月"],["quarter","季"],["year","年"]].map(([mode,label])=>
-                `<button type="button" data-savings-mode="${mode}">${label}</button>`).join("")}
-            </div></div>
           </div>
         </div>
         <div id="savings-target-matrix"></div>
@@ -11832,6 +11895,9 @@ const procurementKpiYears = [...new Set([2024,2025,2026,...mr(1)])].sort((a,b)=>
   const notify = () => window.dispatchEvent(new Event("pb-savings-changed"));
   const monthKey = (year,m) => year+"-"+String(m).padStart(2,"0");
   const scope = (year,buyer) => year+"|"+buyer;
+  function annualTotal(buyer) {
+    return savedSavingsTotal(displayed.values,monthKey(period.year,1),monthKey(period.year,12),buyer ? new Set([buyer]) : people);
+  }
   function commit(expected, changes, currentEdit) {
     const {raw,values} = savingsTargetSnapshot();
     if (raw !== expected) throw Error("降本目标已更新，请刷新后重试。");
@@ -11890,6 +11956,9 @@ const procurementKpiYears = [...new Set([2024,2025,2026,...mr(1)])].sort((a,b)=>
       })),inputs.length===1 && edit?.input===inputs[0] ? edit : null);
     },
     onSaved() {
+      for (const cell of matrix.querySelectorAll("[data-savings-annual]")) {
+        cell.textContent = savingsMoney(annualTotal(cell.dataset.savingsAnnual));
+      }
       for (const cell of matrix.querySelectorAll("[data-savings-total]")) {
         const month = cell.dataset.savingsTotal;
         cell.textContent = savingsMoney(savedSavingsTotal(displayed.values,month,month,people));
@@ -11904,7 +11973,7 @@ const procurementKpiYears = [...new Set([2024,2025,2026,...mr(1)])].sort((a,b)=>
       const records = readProcurementTargetHistory(savingsTargetSnapshot().raw);
       const id = trigger.dataset.procurementTargetHistory;
       if (!id.endsWith("|")) return records;
-      return records.filter(entry=>entry.scope.startsWith(id)).map(entry=>({
+      return records.filter(entry=>entry.scope.startsWith(id) && people.has(entry.scope.slice(id.length))).map(entry=>({
         ...entry,scope:id,field:entry.scope.slice(id.length)+" · "+entry.field
       }));
     }
@@ -11917,29 +11986,36 @@ const procurementKpiYears = [...new Set([2024,2025,2026,...mr(1)])].sort((a,b)=>
       return;
     }
     yearSelect.value=String(period.year);
-    for (const button of form.querySelectorAll("[data-savings-mode]")) {
-      button.setAttribute("aria-pressed",String(button.dataset.savingsMode===period.mode));
+    for (const button of form.querySelectorAll("[data-savings-chain]")) {
+      button.setAttribute("aria-pressed",String(button.dataset.savingsChain===chain));
     }
-    const columns = personnelTargetColumns(period);
+    const memberships = chain==="all" ? null : window.__PB_MANAGEMENT_RUNTIME__.personnel.buyerChains();
+    const members = procurementMetricPeople.filter(({name})=>chain==="all" || memberships.get(name)?.includes(chain));
+    people = new Set(members.map(person=>person.name));
+    const columns = [{title:"年度汇总",slot:{mode:"year",year:period.year}},...personnelTargetColumns(period)];
+    const summary = chain==="all" ? "部门合计" : "链群合计";
     const cells = (metric,buyer="") => columns.map(({slot,title})=>{
-      const width = {month:1,quarter:3,year:12}[slot.mode];
-      const first = monthKey(slot.year,(slot.value-1)*width+1);
-      const last = monthKey(slot.year,slot.value*width);
-      if (!buyer || slot.mode!=="month") {
-        const cents = savedSavingsTotal(displayed.values,first,last,buyer?new Set([buyer]):people);
-        return `<td class="savings-total"${slot.mode==="month"?` data-savings-total="${first}"`:""}>${savingsMoney(cents)}</td>`;
+      if (slot.mode==="year") {
+        return `<td class="savings-total savings-annual" data-savings-annual="${h(buyer)}">${savingsMoney(annualTotal(buyer))}</td>`;
+      }
+      const first = monthKey(slot.year,slot.value);
+      if (!buyer) {
+        return `<td class="savings-total" data-savings-total="${first}">${savingsMoney(savedSavingsTotal(displayed.values,first,first,people))}</td>`;
       }
       const cents = displayed.values[first+"|"+buyer];
-      return `<td><input class="lt-target-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="—"
+      return `<td><input class="lt-target-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"
         data-savings-month="${first}" data-buyer="${h(buyer)}" value="${cents==null?"":cents/100}"
         aria-label="${h(buyer)} · ${slot.year}年${title}降本目标（元）"></td>`;
     }).join("");
     matrix.innerHTML = personnelTargetTable({
-      mode:period.mode,id:"savings-goals-body",title:"降本增效",heading:"指标（元）",columns,
-      metrics:[{key:"savings",label:"部门合计"}],members:procurementMetricPeople,expandedKeys:expanded,cells,
+      mode:"month",id:"savings-goals-body",title:"降本增效",heading:"指标（元）",columns,
+      metrics:[{key:"savings",label:summary}],members,expandedKeys:expanded,cells,
       attributes:(_,buyer)=>`data-savings-owner="${h(buyer)}"`,
-      history:(_,buyer)=>procurementTargetHistoryAction(scope(period.year,buyer),period.year+" 年 · "+(buyer||"部门合计")+" · 降本目标")
+      history:(_,buyer)=>procurementTargetHistoryAction(scope(period.year,buyer),period.year+" 年 · "+(buyer||(chain==="all"?summary:chain+"链群合计"))+" · 降本目标")
     });
+    if (!members.length) {
+      matrix.insertAdjacentHTML("beforeend",'<p class="savings-people-empty">当前链群暂无采购人员，请在「用户管理」中配置链群。</p>');
+    }
     autosave.resetFeedback(message);
   }
   async function finish() {
@@ -11954,9 +12030,9 @@ const procurementKpiYears = [...new Set([2024,2025,2026,...mr(1)])].sort((a,b)=>
   };
   form.addEventListener("click",async event=>{
     if (togglePersonnelTargetRows(event,expanded)) return;
-    const button = event.target.closest("[data-savings-mode]");
-    if (!button || button.dataset.savingsMode===period.mode || !await finish()) return;
-    period.mode = button.dataset.savingsMode;
+    const button = event.target.closest("[data-savings-chain]");
+    if (!button || button.dataset.savingsChain===chain || !await finish()) return;
+    chain = button.dataset.savingsChain;
     render();
   });
   const files = procurementSavingsFiles({
@@ -11964,9 +12040,8 @@ const procurementKpiYears = [...new Set([2024,2025,2026,...mr(1)])].sort((a,b)=>
     commit:(raw,rows)=>navigator.locks ? navigator.locks.request(savingsTargetKey,()=>commit(raw,rows)) : commit(raw,rows),
     done(year,count) {
       period.year=year;
-      period.mode="month";
       expanded.add("savings");
-      render("已导入 "+count+" 条降本目标");
+      render("已导入 "+count+" 项月目标");
     }
   });
   pane.querySelector("#savings-target-template").onclick=files.download;
@@ -11975,6 +12050,9 @@ const procurementKpiYears = [...new Set([2024,2025,2026,...mr(1)])].sort((a,b)=>
     if (Xi===route && !autosave.hasChanges()) render();
     notify();
   }
+  window.addEventListener("pb-personnel-chains-changed",()=>{
+    if (Xi===route && !autosave.hasChanges()) render();
+  });
   readProcurementTargetBackup("savings").then(text=>{
     if (text!=null && savingsBackup==null) { savingsBackup=text; refresh(); }
   }).catch(()=>{});
