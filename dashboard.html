@@ -12192,7 +12192,7 @@ function supplierTierSummary(kind) {
     </div>`;
   };
   return `<div class="scp-tier-summary" data-tier-summary="${kind}" data-metric-help-disabled
-      role="group" aria-label="${supplierTiers[kind]}汇总">
+      role="group" aria-label="${supplierTiers[kind]}状态数据">
     ${renderMetric("admitted","总准入",stats.admitted,true)}
     ${renderMetric("cooperated","总合作",stats.cooperated,true)}
     ${renderMetric("newAdmitted","新准入",stats.newAdmitted)}
@@ -12343,9 +12343,9 @@ function supplierPartnerContent() {
   </div>`;
 }
 function supplierPartnerProducts() {
-  return `<article class="scp-partner-products" aria-label="合作产品供应商，${Ne(supplierTierPeriod)}">
+  return `<article class="scp-partner-products" aria-label="供应商分级数据，${Ne(supplierTierPeriod)}">
     <div class="scp-resource-heading">
-      <h4 class="scp-panel-title">合作产品供应商<button type="button" class="metric-help" aria-label="查看合作产品统计口径" data-metric-rule="合作产品供应商" data-scp-partner-help></button></h4>
+      <h4 class="scp-panel-title">供应商分级数据<button type="button" class="metric-help" aria-label="查看供应商分级数据口径" data-metric-rule="供应商分级数据" data-scp-partner-help></button></h4>
       <button type="button" class="btn" data-scp-import-strategic="primary" title="前往供应商导入，维护合作供应商名单">导入数据</button>
     </div>
     <div id="scp-partner-content">${supplierPartnerContent()}</div>
@@ -12469,9 +12469,9 @@ function supplierSummaryPeriod(kind) {
 
 function supplierTierHeading(kind) {
   const machine = kind === "machine";
-  const rule = machine ? "一级供应商" : "二级供应商数据导入说明";
+  const title = "供应商状态数据";
   return `<div class="scp-section-heading ${machine ? "scp-machine-heading" : "scp-material-section-heading"}" id="scp-heading-${kind}">
-    <h3 class="${machine ? "scp-machine-title" : "scp-material-title"}">${supplierTiers[kind]}<button type="button" class="metric-help" aria-label="查看${supplierTiers[kind]}汇总口径" data-metric-rule="${rule}" ${machine ? "data-scp-primary-help" : "data-scp-material-summary-help"}></button></h3>
+    <h3 class="${machine ? "scp-machine-title" : "scp-material-title"}">${title}<button type="button" class="metric-help" aria-label="查看${supplierTiers[kind]}状态数据口径" data-metric-rule="${title}" ${machine ? "data-scp-primary-help" : "data-scp-material-summary-help"}></button></h3>
     ${machine ? "" : '<button type="button" class="btn" data-st-material-targets>配置目标</button><button type="button" class="btn" data-material-summary-import aria-haspopup="dialog">导入数据</button>'}
     <div class="scp-tier-actions${machine ? " scp-machine-actions" : ""}">
       <div class="scp-total-controls" data-summary-tier="${kind}">${supplierSummaryPeriod(kind)}</div>
