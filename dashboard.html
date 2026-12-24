@@ -12781,7 +12781,7 @@ window.addEventListener("popstate",syncSupplierProjectPage);
 window.addEventListener("hashchange",syncSupplierProjectPage);
 if (location.hash.startsWith(sourcingFlowPrefix)) requestAnimationFrame(syncSupplierProjectPage);
 
-function showSupplierProjectList(rows, period, chain) {
+function showSupplierProjectList(rows, period, chain, projectType) {
   const title = "引入数量预警";
   const pageKey = "pb-sourcing-list";
   V(title, `<div data-drawer-no-tabs data-preserve-terms class="pb-sourcing-detail">
@@ -12789,7 +12789,7 @@ function showSupplierProjectList(rows, period, chain) {
       <label class="ui-search-field unified-input-group ui-business-search">
         <input type="search" class="ui-search-input" autocomplete="off" aria-label="搜索产品名称、型号、项目类型或寻源责任人" placeholder="搜索产品名称 / 型号 / 自研或自选 / 寻源责任人">
       </label>
-      <span class="pb-sourcing-legend">自研、自选项目 · 实际 / 目标（家）</span>
+      <span class="pb-sourcing-legend">${projectType==="all"?"自研、自选":h(projectType)}项目 · 实际 / 目标（家）</span>
     </div>
     <div class="scp-partner-results"></div>
   </div>`,true);
@@ -12822,28 +12822,48 @@ function showSupplierProjectList(rows, period, chain) {
 }
 
 let supplierProjectChain = "all";
+let supplierRiskProjectType = "all";
 let refreshSupplierProjectWarning;
 function mountSupplierProjectWarning(card, mountChain, countChains) {
   if (card.querySelector(".pb-sourcing-grid")) return;
   const head = card.querySelector(":scope > .rhead");
   head.querySelector("h3").insertAdjacentHTML("afterbegin", '<i class="riskbadge"></i>');
-  head.insertAdjacentHTML("beforeend", '<span class="pb-sourcing-legend">自研、自选项目 · 实际 / 目标（家）</span><button type="button" class="link" data-sourcing-all aria-haspopup="dialog"></button>');
-  const legend = head.querySelector(".pb-sourcing-legend");
+  head.insertAdjacentHTML("beforeend", `
+    <div class="pb-risk-facet-group pb-risk-filter-divider pb-sourcing-types" role="group" aria-label="引入数量预警项目类型">
+      ${["all",...scpProjectTypes].map(type => `<button type="button" data-sourcing-type="${type}"><span>${type==="all"?"全部":type}</span><b></b></button>`).join("")}
+    </div>
+    <span class="pb-sourcing-legend">实际 / 目标（家）</span>
+    <button type="button" class="link" data-sourcing-all aria-haspopup="dialog"></button>`);
+  const typeGroup = head.querySelector(".pb-sourcing-types");
+  typeGroup.addEventListener("click",event => {
+    const button = event.target.closest("[data-sourcing-type]");
+    if (!button || button.getAttribute("aria-pressed")==="true") return;
+    supplierRiskProjectType = button.dataset.sourcingType;
+    render(supplierProjectChain);
+  });
   const more = head.querySelector("[data-sourcing-all]");
   card.insertAdjacentHTML("beforeend", '<div class="pb-risk-top8-grid pb-sourcing-grid" data-preserve-terms aria-live="polite"></div>');
   const grid = card.querySelector(".pb-sourcing-grid");
-  // 链群按钮只绑定一次，每次调用都读取最新的预警和目标。
+  // 每组数量只受另一组筛选影响，卡片和明细取两组交集。
   function render(chain) {
     if (!card.isConnected) return;
     const {period, alerts} = scpProjectAlerts();
     alerts.sort((a,b) => b.missing-a.missing || b.gap-a.gap || a.project.name.localeCompare(b.project.name,"zh-CN"));
     for (const row of alerts) row.buyer = supplierProjectBuyer(row.project);
     supplierProjectChain = chain;
-    mountChain(head,countChains(alerts),chain,render,legend);
-    const rows = alerts.filter(row => ye(chain,row.chain));
+    const type = supplierRiskProjectType;
+    const inType = (row, selected) => selected === "all" || row.project.type === selected;
+    const inChain = alerts.filter(row => ye(chain,row.chain));
+    mountChain(head,countChains(alerts.filter(row => inType(row,type))),chain,render,typeGroup);
+    for (const button of typeGroup.querySelectorAll("[data-sourcing-type]")) {
+      const option = button.dataset.sourcingType;
+      button.setAttribute("aria-pressed",String(type===option));
+      button.querySelector("b").textContent = inChain.filter(row => inType(row,option)).length;
+    }
+    const rows = inChain.filter(row => inType(row,type));
     more.textContent = "查看全部 " + $(rows.length) + " ›";
     more.hidden = !rows.length;
-    more.onclick = () => showSupplierProjectList(rows,period,chain);
+    more.onclick = () => showSupplierProjectList(rows,period,chain,type);
     grid.innerHTML = rows.slice(0,6).map((row,index) => `<button type="button" class="pb-risk-data-card pb-sourcing-card" data-sourcing-index="${index}" aria-haspopup="dialog">
       <span class="pb-risk-data-card-head">
         <span class="pb-risk-data-rank">${String(index+1).padStart(2,"0")}</span>
@@ -36859,6 +36879,7 @@ table.cw-cost-warning-table {
         '.pb-delivery-risk-period',
         '.pb-warning-date-period',
         '.pb-cost-product-types',
+        '.pb-sourcing-types',
         '.riskcard:is([data-pb-risk-category="4"],[data-pb-risk-category="14"]) .pb-risk-chain-group'
       ].join(',');
       if (target.matches(generatedSelector) || target.closest(generatedSelector)) return true;
@@ -37089,6 +37110,14 @@ table.cw-cost-warning-table {
   #pb-risk.pb-risk-board-enhanced .pb-sourcing-card .pb-risk-data-copy small { white-space:normal; }
   #pb-risk .pb-sourcing-grid > .pb-q-empty { grid-column:1 / -1; }
   #pb-risk.pb-risk-board-enhanced .rhead > .pb-sourcing-legend + .link { margin-inline-start:0; }
+  #pb-risk .pb-sourcing-types > button[aria-pressed="true"] b {background:var(--color-primary,#1677ff); color:#fff;}
+  #pb-risk .rhead > .pb-sourcing-types {flex:0 0 auto; max-width:100%;}
+  @media (max-width:1080px) {
+    #pb-risk #pb-risk-panel-14 .rhead > .pb-sourcing-types {order:4;}
+    #pb-risk #pb-risk-panel-14 .rhead > .pb-sourcing-legend {flex:1 1 calc(100% - 266px); text-align:right;}
+    #pb-risk #pb-risk-panel-14 .rhead > .pb-risk-chain-group {order:3; border:0; padding-inline-start:0;}
+    #pb-risk #pb-risk-panel-14 .rhead > [data-sourcing-all] {order:1;}
+  }
   .pb-sourcing-legend { margin-inline-start:auto; font-size:12px; color:#607592; white-space:nowrap; }
   .pb-sourcing-title > .nsp-assessment-project-type,
   #suppliergrid .scp-project-link .nsp-assessment-project-type {display:inline-flex; align-items:center; flex:none; padding:0 5px; border-radius:4px; font-size:12px !important; line-height:18px; white-space:nowrap; font-weight:500; background:#f2f5f9; color:#536780; vertical-align:middle;}
@@ -37182,7 +37211,10 @@ table.cw-cost-warning-table {
   @media (max-width:840px) {
     #pb-risk.pb-risk-board-enhanced .pb-sourcing-grid { grid-template-columns:minmax(0,1fr); }
     #pb-risk #pb-risk-panel-14 .rhead { flex-wrap:wrap; }
-    #pb-risk #pb-risk-panel-14 .rhead > .pb-risk-chain-group { order:3; flex-basis:100%; border:0; padding-inline-start:0; flex-wrap:wrap; }
+  }
+  @media (max-width:690px) {
+    #pb-risk #pb-risk-panel-14 .rhead > .pb-risk-chain-group {flex-basis:100%; flex-wrap:wrap;}
+    #pb-risk #pb-risk-panel-14 .rhead > .pb-sourcing-types {padding-inline-start:0; border:0;}
   }
   @container (max-width:300px) {
     .pb-sourcing-figures { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 0; }
