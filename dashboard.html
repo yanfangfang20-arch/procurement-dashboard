@@ -6429,10 +6429,12 @@ function procurementPersonnelPanel(selected) {
   const launchBand = pmNewPerformance(scope, projectBuyers);
   const metricColumns = name => {
     const render = key => renderProcurementPersonGroup(groups[key], name);
+    const risk = renderPmProjectRisks(groups.project, name);
+    const quote = render("quote");
     return `<div class="pm-totals-groups">
       <div class="pm-metric-column">${name === null ? render("project") : ""}${render("selection")}</div>
       <div class="pm-metric-column">${render("supplier")}${render("contract")}${savings(name)}</div>
-      <div class="pm-metric-column">${renderPmProjectRisks(groups.project, name)}${render("quote")}${render("task-closure")}</div>
+      <div class="pm-metric-column">${name === null ? risk + quote : quote + risk}${render("task-closure")}</div>
     </div>`;
   };
   const cards = names.map(name => {
@@ -46872,6 +46874,10 @@ table.cw-cost-warning-table {
   #pb-management .pm-totals-groups .pm-metric-column [data-pm-group=task-closure] {
     padding-left:var(--pm-space); border-left:1px solid var(--pm-rule);
   }
+}
+@container pm-closure (700px < width <= 1060px) {
+  #pb-management [data-pm-person] .pm-metric-column [data-pm-group=quote] {grid-column:1/-1; padding-right:0;}
+  #pb-management [data-pm-person] .pm-project-risks {grid-column:1; padding-right:var(--pm-space);}
 }
 @container pm-closure (max-width:700px) {
   #pb-management .pm-quote-personnel-panel .pm-totals-groups { grid-template-columns:minmax(0,1fr); }
