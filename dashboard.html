@@ -2486,136 +2486,145 @@ html[data-dashboard-boot="error"] .boot-mark i{animation:none;background:#91a5c4
 <style id="selection-monthly-targets-style">
 
   :is(#selection-target-import-dialog,#supplier-target-import-dialog) [data-selection-import-confirm]:disabled { opacity: .55; cursor: not-allowed; }
-  #lt-system :is(#st-target-page, #selection-target-page, #turnover-target-page, #delivery-target-page) > .sm-target-head {
+  #lt-system :is(#st-target-page, #selection-target-page, #savings-target-page, #turnover-target-page, #delivery-target-page) > .sm-target-head {
     gap: 0 28px;
     min-width: 0;
   }
   @media (max-width: 860px) {
-    #lt-system :is(#st-target-page, #selection-target-page, #turnover-target-page, #delivery-target-page) > .sm-target-head {
+    #lt-system :is(#st-target-page, #selection-target-page, #savings-target-page, #turnover-target-page, #delivery-target-page) > .sm-target-head {
       display: flex;
       flex-wrap: wrap;
       gap: 0 12px;
       height: auto;
       padding: 10px 14px 0;
     }
-    #lt-system :is(#st-target-page, #selection-target-page, #turnover-target-page, #delivery-target-page) .sm-page-title {
+    #lt-system :is(#st-target-page, #selection-target-page, #savings-target-page, #turnover-target-page, #delivery-target-page) .sm-page-title {
       padding: 5px 0;
     }
-    #lt-system :is(#st-target-page, #selection-target-page, #turnover-target-page, #delivery-target-page) .sm-page-tabs {
+    #lt-system :is(#st-target-page, #selection-target-page, #savings-target-page, #turnover-target-page, #delivery-target-page) .sm-page-tabs {
       order: 2;
       flex: 1 1 100%;
       height: 42px;
       gap: clamp(12px, 3vw, 22px);
     }
   }
-  #selection-target-page .selection-target-period {
+  :is(#selection-target-page,#savings-target-page) .selection-target-period {
     display: flex;
     align-items: center;
     gap: 8px;
     margin-inline-start: auto;
   }
-  #selection-target-page .selection-target-period select {
+  :is(#selection-target-page,#savings-target-page) .selection-target-period select {
     min-height: 34px;
     min-width: 82px;
   }
-  :is(#selection-target-page,#st-target-page) .selection-target-table-wrap {
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-table-wrap {
     overflow-x: auto;
     border: 1px solid var(--line);
     border-radius: var(--radius-table, 7px);
   }
-  #selection-target-page .selection-target-toolbar {
+  :is(#selection-target-page,#savings-target-page) .selection-target-toolbar {
     display:flex; align-items:center; justify-content:space-between; gap:12px 20px; flex-wrap:wrap;
   }
-  :is(#selection-target-page,#st-target-page) .selection-target-actions { margin:0; gap:12px; align-items:center; flex-wrap:wrap; }
-  :is(#selection-target-page,#st-target-page) .selection-target-chains { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-  :is(#selection-target-page,#st-target-page) .selection-target-chains button {
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-actions { margin:0; gap:12px; align-items:center; flex-wrap:wrap; }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-chains { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-chains button {
     min-width:56px; min-height:32px; padding:5px 14px; border-radius:var(--radius-control,6px);
     font-size:var(--type-data,13px); color:var(--color-data,#354c6e); border:1px solid transparent; background:transparent;
   }
-  :is(#selection-target-page,#st-target-page) .selection-target-chains button:hover { background:var(--color-primary-soft,#edf5ff); color:var(--blue); }
-  :is(#selection-target-page,#st-target-page) .selection-target-chains button[aria-pressed="true"] { background:var(--blue); color:white; font-weight:600; }
-  :is(#selection-target-page,#st-target-page) .selection-target-table { min-width:1116px; width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; }
-  :is(#selection-target-page,#st-target-page) .selection-target-subject { width:118px; }
-  :is(#selection-target-page,#st-target-page) .selection-target-table :is(th,td) {
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-chains button:hover { background:var(--color-primary-soft,#edf5ff); color:var(--blue); }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-chains button[aria-pressed="true"] { background:var(--blue); color:white; font-weight:600; }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-table { min-width:1116px; width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-subject { width:118px; }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-table :is(th,td) {
     padding:10px 6px; border-bottom:1px solid var(--line); text-align:center; vertical-align:middle;
   }
-  :is(#selection-target-page,#st-target-page) .selection-target-table thead th { font-weight:500; height:46px; white-space:nowrap; }
-  :is(#selection-target-page,#st-target-page) .selection-target-table tr > :first-child {
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-table thead th { font-weight:500; height:46px; white-space:nowrap; }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-table tr > :first-child {
     position:sticky; left:0; z-index:1; text-align:left; padding-left:16px;
     box-shadow:1px 0 var(--line); background:var(--color-canvas,#f5f8fd);
   }
-  :is(#selection-target-page,#st-target-page) .selection-target-table th[scope="row"] {
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-table th[scope="row"] {
     color:var(--ink); background:white; font-size:var(--type-data,13px); font-weight:600; line-height:1.45;
   }
-  :is(#selection-target-page,#st-target-page) .selection-target-table th small { display:block; font-size:var(--type-meta,12px); color:var(--muted); font-weight:400; }
-  :is(#selection-target-page,#st-target-page) .selection-target-table tbody tr:is(:hover,:focus-within) > * { background:var(--color-surface-soft,#f8fbff); }
-  :is(#selection-target-page,#st-target-page) .selection-target-table tbody tr.selection-department > * { background:var(--color-primary-soft,#edf5ff); }
-  :is(#selection-target-page,#st-target-page) .selection-target-table .selection-department th { color:var(--blue); }
-  :is(#selection-target-page,#st-target-page) .selection-target-table tbody tr:last-child > * { border-bottom:0; }
-  :is(#selection-target-page,#st-target-page) .selection-target-table .lt-target-input {
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-table th small { display:block; font-size:var(--type-meta,12px); color:var(--muted); font-weight:400; }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-table tbody tr:is(:hover,:focus-within) > * { background:var(--color-surface-soft,#f8fbff); }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-table tbody tr.selection-department > * { background:var(--color-primary-soft,#edf5ff); }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-table .selection-department th { color:var(--blue); }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-table tbody tr:last-child > * { border-bottom:0; }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-table .lt-target-input {
     box-sizing:border-box; width:100%; max-width:112px; min-width:0; height:34px; min-height:34px; padding:5px 8px;
     font-variant-numeric:tabular-nums; text-align:right; appearance:textfield; background:white;
   }
-  :is(#selection-target-page,#st-target-page) .lt-target-input::-webkit-inner-spin-button { appearance:none; }
-  :is(#selection-target-page,#st-target-page) .lt-target-input[aria-invalid="true"] {border-color:var(--red);}
-  :is(#st-target-page,#selection-target-page) .st-matrix-wrap {
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .lt-target-input::-webkit-inner-spin-button { appearance:none; }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .lt-target-input[aria-invalid="true"] {border-color:var(--red);}
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-matrix-wrap {
     max-height:clamp(360px, 66vh, 596px); overflow:auto; scroll-padding:50px 0 0 230px;
     border:1px solid #e5eaf3; border-radius:0; scrollbar-width:thin; scrollbar-color:#ccd6e6 transparent;
   }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix { min-width:520px; color:#304c70; font-size:14px; }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix[data-mode="month"] { min-width:1190px; }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix .selection-target-subject { width:230px; }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix :is(th,td) {
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix { min-width:520px; color:#304c70; font-size:14px; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix[data-mode="month"] { min-width:1190px; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix .selection-target-subject { width:230px; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix :is(th,td) {
     height:58px; padding:10px 6px; font-size:14px; font-weight:400; color:#304c70; border-color:#e9eef6;
   }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix thead tr th {
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix thead tr th {
     position:sticky; top:0; z-index:2; height:50px; padding-block:8px; font-weight:400;
     background:#f5f7fb; color:#7b8ba3; white-space:nowrap;
   }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix thead tr th:first-child {
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix thead tr th:first-child {
     z-index:3; padding-inline:16px; box-shadow:none;
   }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix tbody tr > th[scope="row"] {
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix tbody tr > th[scope="row"] {
     padding-left:16px; font-size:14px; font-weight:400; color:#304c70; box-shadow:1px 0 #e9eef6;
   }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix tbody tr:not(.st-summary-row) > th { background:#f8fbff; }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix tbody tr:is(:hover,:focus-within) > th { background:#f6faff; }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix tr[hidden] { display:none; }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix .lt-target-input {
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix tbody tr:not(.st-summary-row) > th { background:#f8fbff; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix tbody tr:is(:hover,:focus-within) > th { background:#f6faff; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix tr[hidden] { display:none; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix .lt-target-input {
     width:100%; max-width:112px; height:36px; min-height:36px; padding-inline:6px;
     text-align:center; border-radius:4px; font-size:14px; color:#304c70;
   }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix .lt-target-input::placeholder { color:#7487a1; opacity:1; }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix .st-summary-row .lt-target-input {
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix .lt-target-input::placeholder { color:#7487a1; opacity:1; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix .st-summary-row .lt-target-input {
     font-weight:500; color:#273e5a;
   }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix .st-summary-row .lt-target-input:not(:focus,:hover,[aria-invalid="true"]) {
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix .st-summary-row .lt-target-input:not(:focus,:hover,[aria-invalid="true"]) {
     border-color:transparent; background:transparent;
   }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix .st-summary-row .lt-target-input:not([placeholder="-"])::placeholder { color:inherit; }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix .lt-target-input:hover:not(:focus,[aria-invalid="true"]) { border-color:#acc9f7; }
-  :is(#st-target-page,#selection-target-page) .st-metric-head { display:flex; align-items:center; justify-content:space-between; }
-  :is(#st-target-page,#selection-target-page) :is(.st-metric-toggle,.st-people-toggle) {
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix .st-summary-row .lt-target-input:not([placeholder="-"])::placeholder { color:inherit; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix .lt-target-input:hover:not(:focus,[aria-invalid="true"]) { border-color:#acc9f7; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-metric-head { display:flex; align-items:center; justify-content:space-between; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) :is(.st-metric-toggle,.st-people-toggle) {
     display:inline-flex; align-items:center; gap:4px; min-height:32px; padding:0;
     border:0; background:transparent; font:inherit; color:inherit; white-space:nowrap; cursor:pointer;
   }
-  :is(#st-target-page,#selection-target-page) .st-metric-toggle { width:100%; }
-  :is(#st-target-page,#selection-target-page) :is(.st-metric-toggle,.st-people-toggle) svg { flex:0 0 12px; width:12px; height:12px; }
-  :is(#st-target-page,#selection-target-page) .st-people-toggle,
-  :is(#st-target-page,#selection-target-page) .st-metric-toggle:is(:hover,[aria-expanded="true"]) { color:var(--blue); }
-  :is(#st-target-page,#selection-target-page) .st-people-toggle svg { transform:rotate(90deg); }
-  :is(#st-target-page,#selection-target-page) :is(.st-metric-toggle,.st-people-toggle)[aria-expanded="true"] svg { transform:rotate(-90deg); }
-  :is(#st-target-page,#selection-target-page) :is(.st-metric-toggle,.st-people-toggle):focus-visible { outline:2px solid var(--blue); border-radius:3px; }
-  :is(#st-target-page,#selection-target-page) .st-goal-person { display:block; padding-left:24px; white-space:nowrap; }
-  #selection-target-page .selection-target-toolbar { margin-bottom:12px; }
-  :is(#selection-target-page,#st-target-page) .selection-target-actions .dp-period { margin-left:4px; }
-  :is(#st-target-page,#selection-target-page) .st-matrix-wrap { scroll-padding-right:96px; }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix[data-mode="month"] { min-width:1200px; }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix .procurement-target-action {
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-metric-toggle { width:100%; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) :is(.st-metric-toggle,.st-people-toggle) svg { flex:0 0 12px; width:12px; height:12px; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-people-toggle,
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-metric-toggle:is(:hover,[aria-expanded="true"]) { color:var(--blue); }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-people-toggle svg { transform:rotate(90deg); }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) :is(.st-metric-toggle,.st-people-toggle)[aria-expanded="true"] svg { transform:rotate(-90deg); }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) :is(.st-metric-toggle,.st-people-toggle):focus-visible { outline:2px solid var(--blue); border-radius:3px; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-person { display:block; padding-left:24px; white-space:nowrap; }
+  :is(#selection-target-page,#savings-target-page) .selection-target-toolbar { margin-bottom:12px; }
+  :is(#selection-target-page,#st-target-page,#savings-target-page) .selection-target-actions .dp-period { margin-left:4px; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-matrix-wrap { scroll-padding-right:96px; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix[data-mode="month"] { min-width:1200px; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix .procurement-target-action {
     position:sticky; right:0; z-index:1; width:96px; background:white; box-shadow:-1px 0 #e9eef6;
   }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix thead th.procurement-target-action { z-index:3; background:#f5f7fb; }
-  :is(#st-target-page,#selection-target-page) .st-goal-matrix .procurement-target-action button { font-size:13px; font-weight:400; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix thead th.procurement-target-action { z-index:3; background:#f5f7fb; }
+  :is(#st-target-page,#selection-target-page,#savings-target-page) .st-goal-matrix .procurement-target-action button { font-size:13px; font-weight:400; }
+  #savings-target-page .savings-target-note {font-size:13px; color:#617795;}
+  #savings-target-page .st-goal-matrix .savings-total {font-variant-numeric:tabular-nums; overflow-wrap:anywhere;}
+  #savings-target-page .st-goal-matrix .st-summary-row > .savings-total {color:#243d5a; font-weight:600; background:#f8fbff;}
+  #savings-target-page .st-goal-matrix .selection-target-subject {width:202px;}
+  #savings-target-page .st-goal-matrix[data-mode="month"] {min-width:1410px;}
+  #savings-target-page .lt-target-autosave [role="status"] {color:var(--blue);}
+  #pb-management .pm-metric-column > [data-pm-group=savings] {flex-grow:0;}
+  #pb-management [data-pm-group=savings] .pm-activity-actual.is-met {color:var(--pm-green);}
+  #pb-management [data-pm-group=savings] .pm-activity-actual.is-below {color:var(--pm-red);}
   :is(#selection-target-import-review,#supplier-target-import-review).cec-dialog {
     width:min(1320px, calc(100vw - 32px)) !important; max-width:1320px !important;
   }
@@ -5010,32 +5019,31 @@ function selectionTargetDatabaseConnection() {
     .catch(error => { selectionTargetDatabase = null; throw error; });
 }
 
-async function readSelectionTargetBackup() {
+async function readProcurementTargetBackup(key) {
   const database = await selectionTargetDatabaseConnection();
   return new Promise((resolve, reject) => {
-    const request = database.transaction("settings").objectStore("settings").get("monthly");
+    const request = database.transaction("settings").objectStore("settings").get(key);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
 }
 
-async function writeSelectionTargetBackup(stored, text) {
+async function writeProcurementTargetBackup(stored, text, key, readCurrent) {
   const database = await selectionTargetDatabaseConnection();
   await new Promise((resolve, reject) => {
     const transaction = database.transaction("settings", "readwrite");
     const store = transaction.objectStore("settings");
-    const request = store.get("monthly");
+    const request = store.get(key);
     request.onsuccess = () => {
-      if ((request.result ?? selectionTargetStoreText()) !== stored) {
+      if ((request.result ?? readCurrent()) !== stored) {
         transaction.abort();
         return;
       }
-      store.put(text, "monthly");
+      store.put(text, key);
     };
     transaction.oncomplete = resolve;
     transaction.onabort = () => reject(transaction.error || Error("目标配置已更新，请重新保存。"));
   });
-  selectionTargetBackup = text;
 }
 
 function saveSelectionMonthlyTargets(targets, stored, changes, edit) {
@@ -5056,7 +5064,7 @@ function saveSelectionMonthlyTargets(targets, stored, changes, edit) {
       if (!["QuotaExceededError", "SecurityError"].includes(error.name)) throw error;
     }
   }
-  return writeSelectionTargetBackup(stored, text).then(() => { selectionMonthlyTargets = targets; });
+  return writeProcurementTargetBackup(stored,text,"monthly",selectionTargetStoreText).then(() => { selectionTargetBackup = text; selectionMonthlyTargets = targets; });
 }
 
 function selectionTargetScope(period, chain, buyer = "") {
@@ -5888,7 +5896,92 @@ function openPmActivityImport(refresh) {
   });
 }
 
+const savingsTargetModule = "采购部降本增效目标";
+const savingsTargetKey = "procurement-savings-targets-v1";
+let savingsBackup;
+function savingsAmountCents(value) {
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(value ?? "").trim());
+  if (!match) return null;
+  const cents = Number(match[1] + (match[2] || "").padEnd(2,"0"));
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+function savingsMoney(cents) {
+  return cents == null ? "—" : (cents/100).toLocaleString("zh-CN", {maximumFractionDigits:2});
+}
+function savingsTargetSnapshot() {
+  const raw = savingsBackup ?? localStorage.getItem(savingsTargetKey);
+  const values = JSON.parse(raw || "{}").values ?? {};
+  return {raw,values};
+}
+function savedSavingsTotal(values, first, last, buyers) {
+  let total = null;
+  for (const [key,cents] of Object.entries(values)) {
+    const [month,buyer] = key.split("|");
+    if (month >= first && month <= last && buyers.has(buyer) && Number.isSafeInteger(cents)) total = (total ?? 0) + cents;
+  }
+  return total;
+}
+
+// 降本实际按财务台账统计。部门总额已经包含明细，不能再累加个人金额。
+function pmSavingsGroup(scope, links) {
+  const mode = scope.granularity;
+  const period = {mode,year:scope.year,value:scope[mode] ?? 1};
+  const {first,last,cutoff} = Wz(period,mode);
+  const chains = window.__PB_MANAGEMENT_RUNTIME__.personnel.buyerChains();
+  const buyers = new Set(procurementMetricPeople.map(person=>person.name));
+  const actuals = new Map();
+  const purchase = _ee.find(sheet => sheet.name === "采购部");
+  const buyerColumn = purchase.headers.indexOf("采购人员");
+  for (const item of na.details || []) {
+    if (item.sheet !== purchase.name || item.month < first || item.month > last ||
+        item.month > cutoff.slice(0,7) || !Number.isSafeInteger(item.amountCents)) continue;
+    const owners = bw(item.values?.[buyerColumn]);
+    if (owners.length !== 1 || !buyers.has(owners[0])) continue;
+    const buyer = owners[0];
+    actuals.set(buyer,(actuals.get(buyer) ?? 0) + item.amountCents);
+  }
+  let values = {};
+  try { values = savingsTargetSnapshot().values; } catch { K("降本目标读取失败，请刷新重试"); }
+  const targets = new Map();
+  let chainActual = null, target = null;
+  for (const buyer of buyers) {
+    const amount = savedSavingsTotal(values,first,last,new Set([buyer]));
+    const tags = chains.get(buyer) || [];
+    if (amount != null || actuals.has(buyer)) {
+      for (const tag of tags) links.get(buyer)?.add(tag);
+    }
+    if (scope.chain !== "all" && !tags.includes(scope.chain)) {
+      actuals.delete(buyer);
+      continue;
+    }
+    if (actuals.has(buyer)) chainActual = (chainActual ?? 0) + actuals.get(buyer);
+    if (amount != null) {
+      targets.set(buyer,amount);
+      target = (target ?? 0) + amount;
+    }
+  }
+  const departmentActual = scope.chain === "all"
+    ? eb(gi.filter(item=>item.department==="purchase"),period,mode,false).actual : chainActual;
+  return name => {
+    const actual = name === null ? departmentActual : actuals.get(name);
+    const goal = name === null ? target : targets.get(name);
+    const color = actual == null || goal == null ? "" : actual < goal ? " is-below" : " is-met";
+    const description = (actual == null ? "暂无实际金额" : "实际 " + savingsMoney(actual) + " 元") +
+      "，" + (goal == null ? "未配置目标" : "目标 " + savingsMoney(goal) + " 元");
+    return `<section class="pm-combined-group pm-activity" data-pm-group="savings" aria-label="降本增效">
+      <div class="pm-combined-title"><h4>${pmGroupIcon("savings")}降本增效<button type="button" class="metric-help" data-manual-metric-help data-preserve-terms aria-label="查看降本增效统计口径" data-metric-rule="降本增效统计口径" data-pm-activity-rules="savings"></button></h4>
+        <span class="pm-project-key">实际 / 目标（元）</span></div>
+      <dl class="pm-activity-column" data-metric-help-disabled>
+        <div data-pm-indicator="savings"><dt>降本金额</dt>
+          <dd class="pm-selection-pair" title="${description}" aria-label="${description}"><b class="pm-activity-actual${color}">${savingsMoney(actual)}</b><i>/</i><span>${savingsMoney(goal)}</span></dd>
+        </div>
+      </dl>
+    </section>`;
+  };
+}
+
 const procurementGroupIcons = {
+  savings: '<circle cx="12" cy="12" r="9"/><path d="m8 7 4 5 4-5m-4 5v5m-3.5-5h7m-7 3h7"/>',
   selection: '<path d="m3 7 9-4 9 4-9 4zM3 7v10l9 4 9-4V7m-9 4v10M7.5 5l9 4v4"/>',
   supplier: '<rect x="3" y="3" width="12" height="18" rx="2"/><path d="M15 9h4a2 2 0 0 1 2 2v10H3m4-14h1m3 0h.1M7 11h1m3 0h.1M8 21v-5h3v5m7-8h.1M18 17h.1"/>',
   launch: '<path d="M4 16l6-6 4 4 7-9m-6 0h6v6M3 20h18"/>',
@@ -6323,6 +6416,7 @@ function procurementPersonnelPanel(selected) {
       for (const tag of person.chains ?? []) links.get(person.name).add(tag);
     }
   }
+  const savings = pmSavingsGroup(scope,links);
   const counts = { all: links.size };
   for (const tag of ce.chains) counts[tag] = [...links.values()].filter(tags => tags.has(tag)).length;
   const names = [...links.keys()].filter(name => chain === "all" || links.get(name).has(chain));
@@ -6337,7 +6431,7 @@ function procurementPersonnelPanel(selected) {
     const render = key => renderProcurementPersonGroup(groups[key], name);
     return `<div class="pm-totals-groups">
       <div class="pm-metric-column">${name === null ? render("project") : ""}${render("selection")}</div>
-      <div class="pm-metric-column">${render("supplier")}${render("contract")}</div>
+      <div class="pm-metric-column">${render("supplier")}${render("contract")}${savings(name)}</div>
       <div class="pm-metric-column">${renderPmProjectRisks(groups.project, name)}${render("quote")}${render("task-closure")}</div>
     </div>`;
   };
@@ -9219,6 +9313,14 @@ if (e.hasAttribute("data-pm-launch-rules")) {
   ]);
   return;
 }
+  if (e.dataset.pmActivityRules === "savings") {
+    Ej(s1(se, t), [
+      { title:"实际金额", description:"取降本增效台账中采购部的总降本额。按月份和采购人员汇总，无法归属到具体人员的金额只计入部门全部链群。" },
+      { title:"目标金额", description:"取「系统管理 → 采购部目标 → 降本增效」中的个人月目标，按所选月份、季度或年度合计。无数据时显示「—」，明确填写的 0 保留为零。" },
+      { title:"链群归属", description:"按系统配置的人员链群关系统计。关联多个链群时，各链群均显示该人员的金额，部门合计只计一次。" }
+    ]);
+    return;
+  }
 const activityTargetRule = section => ({
   title: "目标与展示",
   description: `目标取自「系统管理 → 目标管理 → 采购部目标 → ${section}」。人员月目标自动汇总至链群和部门，月目标汇总至季度，季度目标汇总至年度。手填或导入的目标优先，填 0 保留零目标，清空后恢复自动汇总。未配置目标时显示 0。`
@@ -10367,7 +10469,7 @@ function q_(e,t,a,r=["year","quarter","month","day"],minDate=""){const{mode:n,ye
  </div><div id="pp-ai" class="pp-ai"></div>`),e.addEventListener("keydown",iX)}}l(EX,"ppMount");function DX(){const e=synced_ppTableScrollLeft();H.type.includes("品质整改")||(H.correction=[]),EX(),b("#projects").classList.toggle("pp-chain-only",synced_ppUsesChainOnly());const t=pbProjectBoardRows(),n=dl(t);U3(t,n),b("#pp-filters").innerHTML=K_(n),Vo(b("#pp-filters")),oX(),$T("plan"),$T("started"),JR(n,t,e)}l(DX,"ppRender"),At=l(function(...e){const t=b("#projects");return t!==synced_gpe?(t.classList.remove("pp-main"),t.querySelectorAll(":scope>.pp-scope-tabs,#pp-layout,#pp-ai,.pp-snapshot-help").forEach(n=>n.remove()),t.querySelectorAll(".pp-legacy").forEach(n=>n.classList.remove("pp-legacy")),synced_fpe(...e)):D("projects",DX)},"renderProjects");function Rm(){D("projects",()=>{const e=pbProjectBoardRows();return JR(dl(e),e)})}l(Rm,"ppRefreshTable");function U3(e=pbProjectBoardRows(),t=dl(e)){b("#pp-overview").innerHTML=G_(t,e)}l(U3,"ppRenderOverview");function IX(e){const t=["data-pp-distribution","data-pp-blocker-dimension","data-pp-dept-dimension","data-pp-event-dimension"].find(a=>e.hasAttribute(a)),n=e.getAttribute(t);["type","category"].includes(n)&&(H.distribution=n,D("projects",U3),b("#pp-overview ["+t+'="'+n+'"]')?.focus({preventScroll:!0}))}l(IX,"ppSwitchChartDimension");function $T(e){const t=b("#pp-"+e+"-panel"),n=b('#pp-filters [aria-controls="pp-'+e+'-panel"]');let a=H[e]?.mode==="range"?"month":H[e]?.mode||"year",s=H[e]?.year||+Mt().slice(0,4);const r=l(()=>{const c=n.getBoundingClientRect(),d=t.getBoundingClientRect();t.style.left=Math.max(8,Math.min(c.left,innerWidth-d.width-8))+"px",t.style.top=Math.max(8,c.bottom+8+d.height>innerHeight?c.top-d.height-8:c.bottom+8)+"px"},"position"),i=l(()=>{const c=s-4,d=Array.from({length:a==="year"?9:a==="quarter"?4:12},(u,p)=>a==="year"?c+p:p+1);t.innerHTML=`<nav class="nsp-launch-modes">${[["year","自然年"],["quarter","自然季度"],["month","自然月"]].map(([u,p])=>`<button type="button" data-pp-plan-mode="${u}" aria-pressed="${a===u}">${p}<span>›</span></button>`).join("")}</nav><div class="nsp-launch-calendar"><div class="nsp-launch-year"><button type="button" data-pp-plan-step="-1" aria-label="上一年">«</button><span>${a==="year"?c+"年 — "+(c+8)+"年":s+"年"}</span><button type="button" data-pp-plan-step="1" aria-label="下一年">»</button></div><div class="nsp-launch-options">${d.map(u=>`<button type="button" data-pp-plan-value="${u}">${a==="year"?u+"年":a==="quarter"?"第"+u+"季度":u+"月"}</button>`).join("")}</div></div>`,t.matches(":popover-open")&&r()},"paint");n.onclick=()=>{if(t.matches(":popover-open")){t.hidePopover();return}i(),t.showPopover(),r()},t.onclick=c=>{const d=c.target.closest("button");if(d){if(d.dataset.ppPlanMode)a=d.dataset.ppPlanMode,i();else if(d.dataset.ppPlanStep)s=Math.max(5,Math.min(9995,s+Number(d.dataset.ppPlanStep)*(a==="year"?9:1))),i();else if(d.dataset.ppPlanValue){const u=Number(d.dataset.ppPlanValue);H[e]={mode:a,year:a==="year"?u:s,value:a==="year"?1:u},t.hidePopover(),H.page=1,At()}}},t.addEventListener("toggle",()=>n.setAttribute("aria-expanded",String(t.matches(":popover-open"))));let o;t.addEventListener("toggle",()=>{o?.abort(),t.matches(":popover-open")&&(o=new AbortController,window.addEventListener("resize",r,{signal:o.signal}),document.addEventListener("scroll",c=>{t.contains(c.target)||t.hidePopover()},{capture:!0,signal:o.signal}))})}l($T,"ppBindPlan"),document.addEventListener("change",e=>{const t=e.target.closest("#projects.pp-main [data-pp-filter]");t&&(H[t.dataset.ppFilter]=Be(dt(t)),t.dataset.ppFilter==="department"&&(H.riskDepartment=H.department.length===1?H.department[0]:"全部"),H.page=1,["category","type"].includes(t.dataset.ppFilter)?(H.link=null,H.stage=[],At()):t.dataset.ppFilter==="projectState"?(H.link=null,At()):(["riskLight","department"].includes(t.dataset.ppFilter)&&D("projects",U3),Rm()))}),document.addEventListener("input",e=>{const t=e.target.closest("#projects.pp-main [data-pp-search]");t&&(H.query=t.value,H.page=1,Rm())}),document.addEventListener("click",e=>{const t=e.target.closest("#projects.pp-main button");if(!t)return;const n=t.dataset;if(n.ppLightTab){H.light=n.ppLightTab==="all"||Ph(n.ppLightTab)?[]:[n.ppLightTab],H.link?.kind==="light"&&(H.link=null),H.page=1,At(),b('#pp-light-tabs [data-pp-light-tab="'+n.ppLightTab+'"]')?.focus({preventScroll:!0});return}if(n.ppTypeTab){XR(t,"type");return}if(n.ppCorrectionTab){XR(t,"correction");return}if(n.ppCategoryTab){XR(t,"category");return}if(n.ppGradeTab){XR(t,"grade");return}if(n.ppBlockerDepartment){if(t.getAttribute("aria-pressed")==="true")return;const a=t.closest(".pp-blocker-departments"),s=t.parentElement.scrollLeft;H.blockerDepartment=n.ppBlockerDepartment,a.outerHTML=D("projects",()=>synced_ppBlockerDepartmentChart(dl(pbProjectBoardRows())));const r=b('#pp-overview [data-pp-blocker-department][aria-pressed="true"]');r&&(r.parentElement.scrollLeft=s,r.focus({preventScroll:!0}));return}if(n.ppSort){H.sort={key:n.ppSort,direction:H.sort.key===n.ppSort&&H.sort.direction==="asc"?"desc":"asc"},H.page=1,Rm(),b('#pp-table-scroll [data-pp-sort="'+n.ppSort+'"]')?.focus({preventScroll:!0});return}if(n.ppView!==void 0||n.ppProject!==void 0){K("跳转项目详情");return}if(n.ppLedger!==void 0){Sy(t);return}if(n.ppPage){H.page=Number(n.ppPage),Rm();return}if(n.ppEvidence!==void 0){H.query="",H.link=null;const a=Number(n.ppEvidence);D("projects",()=>{const r=Th(dl(pbProjectBoardRows()));H.page=Math.floor(r.findIndex(i=>i.id===a)/10)+1}),At();const s=b('#pp-table-scroll [data-pp-ledger="'+a+'"]');s&&(s.scrollIntoView({block:"nearest",inline:"nearest"}),Sy(s));return}if(n.ppDistribution||n.ppBlockerDimension||n.ppDeptDimension||n.ppEventDimension){IX(t);return}if(n.ppLink==="light"){H.light=Ph(n.value)?[]:OR(n.value),H.link?.kind==="light"&&(H.link=null),H.page=1,At();return}if(["type","category"].includes(n.ppLink)){const a=n.ppLink;H[a]=H[a].length===1&&H[a][0]===n.value?[]:[n.value],H.link=null,H.stage=[],H.page=1,At();return}if(n.ppLink==="departmentRisk"){dX(t);return}if(n.ppLink){const a={kind:n.ppLink,value:n.value,type:n.type||"",...n.ppLink==="departmentRisk"?{department:H.riskDepartment}:{}};H.link=JSON.stringify(H.link)===JSON.stringify(a)?null:a,H.page=1,At();return}if(n.ppAiDepartment){H.link={kind:"department",value:n.ppAiDepartment},H.light=["红灯"],H.page=1,At();return}if(t.hasAttribute("data-pp-plan-clear")){H[n.ppPlanClear]=null,H.page=1,At();return}if(t.hasAttribute("data-pp-reset")){for(const a of["category","type","brand","light","riskLight","stage","department"])H[a]=[];H.projectState=["进行中"],H.grade="",H.query="",H.plan=null,H.actual=null,H.started=null,H.link=null,H.blockerDepartment="",H.riskDepartment="全部",H.page=1,H.sort={key:"plan",direction:"asc"},At()}}),window.projectPanoramaAudit=()=>D("projects",()=>{const e=dl(pbProjectBoardRows()),t=synced_ppUsesChainOnly()?[]:Array.from(synced_ppBlockerDepartmentCounts(e),([n,{groups:a}])=>({department:n,types:Object.fromEntries(a)}));return{state:{...H},scope:e,detailScope:IR(e),filtered:Th(e),cutoff:T().cutoff,blockers:t}});
 function ST(e){const t=Og(e);return t.state==="complete"?`<span class="lt-amount">${$(t.value)}</span>`:'<span class="lt-unconfigured">—</span>'}l(ST,"ltSummaryCell");function LX(e,t,a){const r=e===null||Ig(e),n=Wn[t].name+" Q"+(a+1);return`<input type="number" min="0" max="${kt.category===3?199998:99999}" step="1" value="${h(e??"")}" data-lt-number="${t}:${a}" data-lt-year="${kt.year}" data-lt-category-index="${kt.category}" aria-label="${n}目标数" class="lt-target-input${e===null?" lt-input-empty":""}" ${r?"":'aria-invalid="true"'}>`}l(LX,"ltQuarterCell");function OX(){const e=wo(kt.year)[kt.category];return`<table class="lt-quarter-table"><thead><tr><th scope="col">计划</th>${[1,2,3,4].map(t=>`<th scope="col">Q${t}</th>`).join("")}<th scope="col">年度目标</th></tr></thead><tbody>${Wn.map((t,a)=>`<tr><th scope="row">${t.name}</th>${e[a].map((r,n)=>`<td>${LX(r,a,n)}</td>`).join("")}<td data-lt-row-total="${a}">${ST(e[a])}</td></tr>`).join("")}</tbody></table>`}l(OX,"ltQuarterTable");function CT(){b("#lt-error").textContent=kt.error}l(CT,"ltRenderFeedback");function Ry(){b("#lt-year").value=String(kt.year),b("#lt-categories").innerHTML=ws.map((e,t)=>`<button type="button" role="tab" data-lt-category="${t}" aria-selected="${t===kt.category}" class="${t===kt.category?"active":""}">${e}</button>`).join(""),b("#lt-table").innerHTML=OX(),CT()}l(Ry,"ltRenderPage");const Tm=new Map,Id=document.createElement("main");Id.id="lt-system",Id.hidden=!0,Id.setAttribute("aria-label","系统管理"),Id.innerHTML='<aside class="lt-sidebar" aria-label="系统管理菜单"></aside><section class="lt-content" id="sm-content"></section>',b("main.page").after(Id);let Xi="",H3=!1;function ul(e,t,a=""){return`<button type="button" class="sm-data-action sm-data-${e}" ${a}><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="${e==="import"?"M8 11V2m-3 3 3-3 3 3":"M8 2v9m-3-3 3 3 3-3"}M2 10v4h12v-4"/></svg><span>${h(t)}</span></button>`}l(ul,"smDataAction");
 const systemTargetGroups = [
-  {title:"采购部目标", ids:["st-target-page", "selection-target-page"]},
+  {title:"采购部目标", ids:["st-target-page", "selection-target-page", "savings-target-page"]},
   {title:"产品中心目标", ids:["pt-business-page", "pt-people-page"]}
 ];
 const systemTargetGroup = page => systemTargetGroups.find(group => group.ids.includes(page?.id));
@@ -11517,7 +11619,7 @@ function procurementTargetFiles({supplier=false, period, selectedChain, chainLab
     if (await finishEdits()) selectionTargetFiles().open();
   }
 
-  readSelectionTargetBackup().then(stored => {
+  readProcurementTargetBackup("monthly").then(stored => {
     if (stored == null || selectionTargetBackup != null) return;
     selectionMonthlyTargets = loadSelectionMonthlyTargets(stored);
     selectionTargetBackup = stored;
@@ -11541,6 +11643,344 @@ function procurementTargetFiles({supplier=false, period, selectedChain, chainLab
     refreshSelectionTargets();
   });
 })();
+function procurementSavingsFiles({getYear, read, commit, done}) {
+  const headers = ["采购人员","月份","降本目标（元）"];
+  const rowLimit = 3000;
+  const guide = [
+    "从第 5 行填写。采购人员使用关键指标大盘中的姓名，月份格式为 YYYY/MM。每人每月一行。",
+    "降本目标以元为单位，最多两位小数。空白跳过，0 为有效目标。确认后仅覆盖同一人员、同一月份的已填目标。"
+  ];
+
+  function download() {
+    const year = getYear();
+    const rows = procurementMetricPeople.flatMap(({name}) =>
+      Array.from({length:12}, (_,i) => [name,year+"/"+String(i+1).padStart(2,"0"),""]));
+    np(headers, rows, "采购部降本增效目标导入模板", {
+      required:headers.slice(0,2), guide, layout:{widths:[24,22,28]}
+    });
+  }
+
+  function parse(sheet) {
+    const rows = [], errors = [], sourceTable = [headers];
+    const result = {rows,errors,sourceTable};
+    const normalize = value => G5(value).normalize("NFKC");
+    const labels = headers.map(normalize);
+    const headerIndex = sheet.findIndex((line,i) =>
+      (line.sourceRow ?? i+1) <= 4 && line.some(value => labels.includes(normalize(value))));
+    if (headerIndex < 0) {
+      errors.push({row:4,field:"表头",message:"未找到降本增效目标表头，请使用下载模板"});
+      return result;
+    }
+    const header = sheet[headerIndex].map(normalize);
+    const columns = labels.map((label,i) => {
+      const col = header.indexOf(label);
+      if (col < 0 || col !== header.lastIndexOf(label)) {
+        errors.push({row:sheet[headerIndex].sourceRow ?? headerIndex+1,field:headers[i],message:col < 0 ? "缺少必填列" : "表头重复"});
+      }
+      return col;
+    });
+    if (errors.length) return result;
+    const people = new Set(procurementMetricPeople.map(({name}) => name));
+    const seen = new Map();
+    for (let i = headerIndex+1; i < sheet.length; i++) {
+      const line = sheet[i], row = line.sourceRow ?? i+1;
+      const values = columns.map(col => String(line[col] ?? "").trim());
+      const [buyer,period,amount] = values;
+      if (!amount) continue;
+      sourceTable.push(Object.assign(values,{sourceRow:row}));
+      if (sourceTable.length > rowLimit+1) {
+        errors.push({row,message:"单次最多导入 "+rowLimit+" 行，请拆分文件"});
+        break;
+      }
+      const before = errors.length;
+      if (!people.has(buyer)) errors.push({row,field:headers[0],message:"请填写采购关键指标大盘中的人员姓名"});
+      // Excel 和 WPS 可能将年月保存为当月第一天。
+      const match = /^([1-9]\d{3})[/-](0?[1-9]|1[0-2])(?:[/-]0?1)?$/.exec(period.normalize("NFKC"));
+      if (!match) errors.push({row,field:headers[1],message:"请按 YYYY/MM 格式填写月份"});
+      else if (!procurementKpiYears.includes(Number(match[1]))) errors.push({row,field:headers[1],message:"请填写目标配置页支持的年度"});
+      const cents = savingsAmountCents(amount);
+      if (!Number.isSafeInteger(cents) || cents < 0) {
+        errors.push({row,field:headers[2],message:"请输入非负金额，最多两位小数"});
+      }
+      if (!match || !people.has(buyer)) continue;
+      const month = match[1]+"-"+match[2].padStart(2,"0");
+      const key = month+"|"+buyer;
+      if (seen.has(key)) errors.push({row,field:headers[0],message:"同一采购人员和月份与第 "+seen.get(key)+" 行重复"});
+      else seen.set(key,row);
+      if (errors.length === before) rows.push({month,buyer,cents});
+    }
+    if (!rows.length && !errors.length) errors.push({row:5,field:headers[2],message:"请至少填写一个降本目标"});
+    result.coverageMonths = [...new Set(rows.map(item=>item.month.replace("-","/")))].sort();
+    return result;
+  }
+
+  function review(batch) {
+    const {raw,values} = read();
+    batch.expectedRaw = raw;
+    let added = 0, updated = 0;
+    const preview = [];
+    for (const {month,buyer,cents} of batch.rows) {
+      const previous = values[month+"|"+buyer];
+      if (previous == null) added++;
+      else if (previous !== cents) updated++;
+      if (preview.length < 10) preview.push([
+        h(buyer),month.replace("-","/"),previous == null ? "—" : $(previous/100,2),$(cents/100,2)
+      ]);
+    }
+    const unchanged = batch.rows.length - added - updated;
+    return new Promise(resolve => {
+      const dialog = document.createElement("dialog");
+      dialog.id = "savings-target-import-review";
+      dialog.className = "cec-dialog cec-import-dialog ui-import-modal";
+      dialog.setAttribute("data-preserve-terms","");
+      dialog.setAttribute("aria-labelledby","savings-target-review-title");
+      dialog.innerHTML = `<header><h2 id="savings-target-review-title">核对${h(savingsTargetModule)}</h2>
+        <button type="button" class="cec-close" data-savings-review-close aria-label="关闭">×</button></header>
+        <div class="cec-import-body">
+          <p class="ui-import-coverage">新增 ${added} 条 · 更新 ${updated} 条 · 无变化 ${unchanged} 条</p>
+          ${batch.rows.length > preview.length ? `<p>预览前 10 条，共 ${batch.rows.length} 条</p>` : ""}
+          ${$I(["采购人员","月份","原目标（元）","降本目标（元）"],preview)}
+        </div>
+        <footer><div><button type="button" class="btn" data-savings-review-close>取消</button>
+          <button type="button" class="btn primary" data-savings-review-confirm>确认保存</button></div></footer>`;
+      dialog.querySelectorAll("[data-savings-review-close]").forEach(button => button.onclick=()=>dialog.close());
+      dialog.querySelector("[data-savings-review-confirm]").onclick=()=>dialog.close("confirm");
+      dialog.addEventListener("close",()=>{
+        dialog.remove();
+        resolve(dialog.returnValue==="confirm");
+      },{once:true});
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+  }
+
+  function open() {
+    const dialog = document.createElement("dialog");
+    dialog.id = "savings-target-import-dialog";
+    dialog.className = "cec-dialog cec-import-dialog";
+    dialog.setAttribute("data-preserve-terms","");
+    dialog.setAttribute("aria-labelledby","savings-target-import-title");
+    dialog.innerHTML = `<header><h2 id="savings-target-import-title">导入${h(savingsTargetModule)}</h2>
+      <button type="button" class="cec-close" data-ui-import-close aria-label="关闭">×</button></header>
+      <div class="cec-import-body">
+        <div class="cec-import-tools"><button type="button" class="link" data-savings-import-template>下载模板</button></div>
+        <p class="ui-import-coverage">${guide.map(h).join("<br>")}</p>
+        <label class="cec-upload"><input id="savings-target-import-file" type="file" accept=".xlsx"
+          aria-label="选择${h(savingsTargetModule)}文件" data-upload-module="${h(savingsTargetModule)}"
+          data-upload-hint="支持单表 .xlsx，最大 5 MB，单次最多 ${rowLimit} 行"></label>
+      </div>
+      <footer><div><button type="button" class="btn" data-ui-import-close>取消</button>
+      <button type="button" class="btn primary" data-savings-import-confirm disabled>确认导入</button></div></footer>`;
+    dialog.querySelector("[data-savings-import-template]").onclick=download;
+    dialog.querySelectorAll("[data-ui-import-close]").forEach(button=>button.onclick=()=>dialog.close());
+    dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+    document.body.append(dialog);
+    dialog.showModal();
+    og({
+      dialog, input:dialog.querySelector("input"), button:dialog.querySelector("[data-savings-import-confirm]"),
+      read:async file=>vx(await file.arrayBuffer()), parse, review,
+      commit:async batch=>{ await commit(batch.expectedRaw,batch.rows); },
+      historyMeta:batch=>({coverageMonths:batch.coverageMonths}),
+      done:batch=>{
+        const currentYear=Number(getYear());
+        const selected=batch.rows.find(item=>Number(item.month.slice(0,4))===currentYear) ?? batch.rows.at(-1);
+        dialog.close();
+        done(Number(selected.month.slice(0,4)),batch.rows.length);
+      }
+    });
+  }
+  return {download,open};
+}
+
+const procurementKpiYears = [...new Set([2024,2025,2026,...mr(1)])].sort((a,b)=>a-b);
+(() => {
+  const route = "#system-procurement-savings-targets";
+  const period = {mode:"month",year:Number(Mt().slice(0,4))};
+  const people = new Set(procurementMetricPeople.map(person=>person.name));
+  const expanded = new Set(["savings"]);
+  const pane = zm({
+    route, id:"savings-target-page", title:"降本增效", group:"目标管理", menuOrder:40,
+    markup:`<header class="lt-page-head sm-target-head">
+      <h2 class="sm-page-title">采购部目标</h2>
+      <label class="selection-target-period lt-year-field"><select id="savings-target-year" aria-label="降本目标年度">
+        ${[...procurementKpiYears].reverse().map(year=>`<option value="${year}">${year} 年</option>`).join("")}
+      </select></label></header>
+      <form class="lt-panel" data-preserve-terms novalidate>
+        <div class="selection-target-toolbar">
+          <div class="savings-target-note">按采购人员填写月目标，季度和年度自动汇总。</div>
+          <div class="cec-actions selection-target-actions" role="group" aria-label="降本目标数据操作">
+            ${ul("import","导入数据",'id="savings-target-import" aria-haspopup="dialog"')}
+            ${ul("download","下载模板",'id="savings-target-template"')}
+            <button type="button" class="link" data-ui-import-history="${savingsTargetModule}" aria-haspopup="dialog">导入记录</button>
+            <div class="dp-period"><div class="period-segment" role="group" aria-label="降本目标维度">
+              ${[["month","月"],["quarter","季"],["year","年"]].map(([mode,label])=>
+                `<button type="button" data-savings-mode="${mode}">${label}</button>`).join("")}
+            </div></div>
+          </div>
+        </div>
+        <div id="savings-target-matrix"></div>
+        <div class="lt-target-autosave"><p role="status"></p><p role="alert" hidden></p></div>
+      </form>`,
+    onShow() { if (!autosave.hasChanges()) render(); }
+  });
+  const form = pane.querySelector("form");
+  const matrix = pane.querySelector("#savings-target-matrix");
+  const yearSelect = pane.querySelector("#savings-target-year");
+  let edit, displayed;
+  const notify = () => window.dispatchEvent(new Event("pb-savings-changed"));
+  const monthKey = (year,m) => year+"-"+String(m).padStart(2,"0");
+  const scope = (year,buyer) => year+"|"+buyer;
+  function commit(expected, changes, currentEdit) {
+    const {raw,values} = savingsTargetSnapshot();
+    if (raw !== expected) throw Error("降本目标已更新，请刷新后重试。");
+    const history = readProcurementTargetHistory(raw);
+    const updates = [];
+    for (const {month,buyer,cents} of changes) {
+      const key = month+"|"+buyer;
+      const before = values[key] ?? null;
+      if (before === cents) continue;
+      if (cents == null) delete values[key];
+      else values[key] = cents;
+      updates.push({scope:scope(month.slice(0,4),buyer),field:Number(month.slice(5))+"月降本目标",before,after:cents});
+    }
+    if (!updates.length) return;
+    if (currentEdit && currentEdit.last === raw && history[0]?.scope === updates[0].scope && history[0].field === updates[0].field) {
+      updates[0].before = history.shift().before;
+    }
+    const totals = new Map();
+    for (const [key,cents] of Object.entries(values)) {
+      const year = key.slice(0,4);
+      const sum = (totals.get(year) || 0) + cents;
+      if (!Number.isSafeInteger(sum)) throw Error("年度目标金额超出可精确处理的范围。");
+      totals.set(year,sum);
+    }
+    const text = JSON.stringify(buildProcurementTargetStore({values},history,updates));
+    const accepted = () => {
+      displayed = {raw:text,values};
+      if (currentEdit) currentEdit.last = updates[0].before === updates[0].after ? undefined : text;
+      notify();
+    };
+    if (savingsBackup == null) {
+      try { localStorage.setItem(savingsTargetKey,text); }
+      catch (error) {
+        if (!["QuotaExceededError","SecurityError"].includes(error.name)) throw error;
+        return saveBackup();
+      }
+      return accepted();
+    }
+    return saveBackup();
+    async function saveBackup() {
+      await writeProcurementTargetBackup(raw,text,"savings",()=>savingsTargetSnapshot().raw);
+      savingsBackup = text;
+      accepted();
+    }
+  }
+  form.addEventListener("focusin",event=>{
+    if (event.target.matches("[data-savings-month]")) edit = {input:event.target};
+  });
+  const autosave = bindProcurementTargetAutosave(form,{
+    immediate:true,
+    valueRule:"须填写非负金额，最多两位小数。",
+    isValid:input=>input.validity.valid && (input.value==="" || savingsAmountCents(input.value)!=null),
+    persist(inputs) {
+      return commit(displayed.raw,inputs.map(input=>({
+        month:input.dataset.savingsMonth,buyer:input.dataset.buyer,cents:savingsAmountCents(input.value)
+      })),inputs.length===1 && edit?.input===inputs[0] ? edit : null);
+    },
+    onSaved() {
+      for (const cell of matrix.querySelectorAll("[data-savings-total]")) {
+        const month = cell.dataset.savingsTotal;
+        cell.textContent = savingsMoney(savedSavingsTotal(displayed.values,month,month,people));
+      }
+    },
+    formatSaveError:error=>error.name==="QuotaExceededError" ? "浏览器存储空间不足，目标未保存。" : error.message || "保存失败，请重试。"
+  });
+  bindProcurementTargetHistory(form,autosave,{
+    title:"降本增效目标变更记录",
+    formatValue:value=>savingsMoney(value)+" 元",
+    readHistory(trigger) {
+      const records = readProcurementTargetHistory(savingsTargetSnapshot().raw);
+      const id = trigger.dataset.procurementTargetHistory;
+      if (!id.endsWith("|")) return records;
+      return records.filter(entry=>entry.scope.startsWith(id)).map(entry=>({
+        ...entry,scope:id,field:entry.scope.slice(id.length)+" · "+entry.field
+      }));
+    }
+  });
+  function render(message="") {
+    try { displayed = savingsTargetSnapshot(); }
+    catch {
+      matrix.replaceChildren();
+      autosave.resetFeedback("","读取降本目标失败，请刷新后重试。");
+      return;
+    }
+    yearSelect.value=String(period.year);
+    for (const button of form.querySelectorAll("[data-savings-mode]")) {
+      button.setAttribute("aria-pressed",String(button.dataset.savingsMode===period.mode));
+    }
+    const columns = personnelTargetColumns(period);
+    const cells = (metric,buyer="") => columns.map(({slot,title})=>{
+      const width = {month:1,quarter:3,year:12}[slot.mode];
+      const first = monthKey(slot.year,(slot.value-1)*width+1);
+      const last = monthKey(slot.year,slot.value*width);
+      if (!buyer || slot.mode!=="month") {
+        const cents = savedSavingsTotal(displayed.values,first,last,buyer?new Set([buyer]):people);
+        return `<td class="savings-total"${slot.mode==="month"?` data-savings-total="${first}"`:""}>${savingsMoney(cents)}</td>`;
+      }
+      const cents = displayed.values[first+"|"+buyer];
+      return `<td><input class="lt-target-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="—"
+        data-savings-month="${first}" data-buyer="${h(buyer)}" value="${cents==null?"":cents/100}"
+        aria-label="${h(buyer)} · ${slot.year}年${title}降本目标（元）"></td>`;
+    }).join("");
+    matrix.innerHTML = personnelTargetTable({
+      mode:period.mode,id:"savings-goals-body",title:"降本增效",heading:"指标（元）",columns,
+      metrics:[{key:"savings",label:"部门合计"}],members:procurementMetricPeople,expandedKeys:expanded,cells,
+      attributes:(_,buyer)=>`data-savings-owner="${h(buyer)}"`,
+      history:(_,buyer)=>procurementTargetHistoryAction(scope(period.year,buyer),period.year+" 年 · "+(buyer||"部门合计")+" · 降本目标")
+    });
+    autosave.resetFeedback(message);
+  }
+  async function finish() {
+    if (await autosave.flush() && !autosave.hasChanges()) return true;
+    form.querySelector('[aria-invalid="true"]')?.focus();
+    return false;
+  }
+  yearSelect.onchange = async () => {
+    if (!await finish()) { yearSelect.value=String(period.year); return; }
+    period.year = Number(yearSelect.value);
+    render();
+  };
+  form.addEventListener("click",async event=>{
+    if (togglePersonnelTargetRows(event,expanded)) return;
+    const button = event.target.closest("[data-savings-mode]");
+    if (!button || button.dataset.savingsMode===period.mode || !await finish()) return;
+    period.mode = button.dataset.savingsMode;
+    render();
+  });
+  const files = procurementSavingsFiles({
+    getYear:()=>period.year, read:savingsTargetSnapshot,
+    commit:(raw,rows)=>navigator.locks ? navigator.locks.request(savingsTargetKey,()=>commit(raw,rows)) : commit(raw,rows),
+    done(year,count) {
+      period.year=year;
+      period.mode="month";
+      expanded.add("savings");
+      render("已导入 "+count+" 条降本目标");
+    }
+  });
+  pane.querySelector("#savings-target-template").onclick=files.download;
+  pane.querySelector("#savings-target-import").onclick=async()=>{ if (await finish()) files.open(); };
+  function refresh() {
+    if (Xi===route && !autosave.hasChanges()) render();
+    notify();
+  }
+  readProcurementTargetBackup("savings").then(text=>{
+    if (text!=null && savingsBackup==null) { savingsBackup=text; refresh(); }
+  }).catch(()=>{});
+  window.addEventListener("storage",event=>{
+    if (event.key===savingsTargetKey || event.key===null) refresh();
+  });
+})();
+
 const V3="#system-lifecycle-targets";zm({route:V3,id:"lt-target-page",title:"生命周期目标",group:"目标管理",menuOrder:10,markup:`<header class="lt-page-head sm-target-head"><h2 class="sm-page-title">产品链目标</h2><div class="sm-page-tabs" role="tablist" aria-label="产品链目标"></div><label class="lt-year-field"><select id="lt-year" aria-label="目标年度">${mr(1).map(e=>`<option value="${e}">${e}年</option>`).join("")}</select></label></header>
  <section class="lt-panel"><div class="lt-plan-tools"><div id="lt-categories" class="sm-target-options" role="tablist" aria-label="目标链群"></div><div class="lt-data-actions" role="group" aria-label="目标数据操作">${ul("import","导入","data-lt-import")}${ul("download","下载模板","data-lt-download")}<button type="button" class="link" data-lt-history="import">导入记录</button></div></div>
  <div id="lt-error" role="alert"></div><div id="lt-table" tabindex="0" aria-label="生命周期目标表，可横向滚动"></div></section>`,onShow(){kt.error="",Ry()}}),b("#lifecycle .titlegroup").insertAdjacentHTML("afterend",'<button type="button" class="btn" id="lt-open-targets">配置目标</button>'),b("#lt-open-targets").onclick=()=>{kt.year=z("lifecycle").year;ml(V3)},window.lifecycleTargetsAudit=()=>({pageOpen:Xi===V3,year:kt.year,category:kt.category,saved:b0(qi),monthly:Array.from({length:12},(e,t)=>{const a=Math.floor(t/3),r=kt.category===3?qi.years[kt.year]?.mergedParts?.[0]?.[a]:null;return Og((r||[wo(kt.year)[kt.category][0][a]]).map(n=>j8(n,t+1))).value}),sourceActuals:D("lifecycle",()=>Array.from({length:8},(e,t)=>fn(up(t))).map(e=>[e.actual,e.yearActual])),dashboard:D("lifecycle",()=>Wn.filter((e,t,a)=>a.findIndex(r=>r.stage===e.stage)===t).map(e=>Ng(e.stage)))});function RT(e){if(!e.isConnected)return;const t=Number(e.dataset.ltYear),a=Number(e.dataset.ltCategoryIndex),[r,n]=e.dataset.ltNumber.split(":").map(Number),i=e.value===""?null:Number(e.value),s=!e.validity.badInput&&(i===null||Lg(i,a)),o="请输入0至"+(a===3?"199,998":"99,999")+"的整数";e.classList.toggle("lt-input-empty",s&&i===null),e.setCustomValidity(s?"":o),e.setAttribute("aria-invalid",String(!s));const d=s?iO(t,a,r,n,i):{ok:!1,error:o};t!==kt.year||a!==kt.category||(kt.error=d.ok?"":d.error,b(`[data-lt-row-total="${r}"]`).innerHTML=ST(wo(t)[a][r]),CT(),d.changed&&Ia())}l(RT,"ltApplyInput"),document.addEventListener("change",e=>{const t=e.target;if(t.closest("#lt-system")){if(t.id==="lt-year"){kt.year=Number(t.value),kt.error="",Ry();return}t.matches("[data-lt-number]")&&RT(t)}}),document.addEventListener("input",e=>{e.target.matches("#lt-system [data-lt-number]")&&RT(e.target)}),document.addEventListener("click",e=>{const t=e.target.closest("#lt-system button");t&&t.dataset.ltCategory!==void 0&&(kt.category=Number(t.dataset.ltCategory),kt.error="",Ry())});const Tn=document.createElement("dialog");Tn.id="lt-import-dialog",Tn.className="lt-data-dialog",Tn.setAttribute("aria-labelledby","lt-import-title"),document.body.append(Tn);let TT=null,zT=0,FX="";function UX(e,t){return`<div class="lt-data-scroll"><table><thead><tr>${e.map(a=>`<th>${h(a)}</th>`).join("")}</tr></thead><tbody>${t.length?t.map(a=>`<tr>${a.map(r=>`<td>${r}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${e.length}" class="lt-data-empty">暂无记录</td></tr>`}</tbody></table></div>`}l(UX,"ltDataTable");const Wse=["链群","计划","季度","变更前","变更后"],Qse=l(e=>[h(ws[e.category]),h(Wn[e.plan]?.name),"Q"+(e.quarter+1),e.before===null?"—":$(e.before),`<strong class="lt-data-new">${e.after===null?"—":$(e.after)}</strong>`],"ltChangeCells"),Jse=l(e=>UX(["原始行号","字段","错误原因"],e.map(t=>[t.row,h(t.field),h(t.message)])),"ltErrorTable"),Yse=l(e=>new Date(e).toLocaleString("sv-SE",{timeZone:"Asia/Shanghai"}),"ltDataTime");function HX(){TT=null,zT++,FX="",Tn.dataset.year=String(kt.year),Tn.innerHTML=`<header><div><h2 id="lt-import-title">导入生命周期目标</h2><p>${kt.year}年 · 四个链群</p></div><button type="button" class="lt-data-close" data-lt-import-close aria-label="关闭导入">×</button></header>
@@ -13566,7 +14006,7 @@ function bindCostBreakdown(table) {
   });
 }
 bindCostBreakdown(b("#costtable"));
-i0=l(function(e){const t=rn[e];t&&tP(t.id)},"costDetail");function Uee(e){return Zh(Er.filter(t=>t.department===e))}l(Uee,"cecDepartmentCatalog");function rb(e){const t=Dn(as.items),a=new Map(t.map(r=>[r.id,r]));for(const[r,n]of Object.entries(e.metrics||{})){const i=a.get(r);if(i){typeof n.metric=="string"&&n.metric.trim()&&(i.metric=n.metric.trim()),Object.hasOwn(n,"category")&&(i.category=Fm(n.category)?.id||null),i.name=i.metric,i.updatedAt=n.updatedAt||"";continue}if(!Yy(n.department)||!Number.isInteger(n.metricIndex)||n.metricIndex<0||typeof n.metric!="string"||!n.metric.trim())continue;const s={id:r,department:n.department,category:Fm(n.category)?.id||null,metricIndex:n.metricIndex,metric:n.metric.trim(),name:n.metric.trim(),owner:"",updatedAt:n.updatedAt||""};t.push(s),a.set(r,s)}return t}l(rb,"cecMetricCatalog");function Hee(e){const t=String(e??"").trim();if(!t)throw Error("请输入降本指标");if(t.length>80)throw Error("降本指标不能超过80字");return t}l(Hee,"cecMetricName");function jS(e,t){return{department:e.department,category:e.category,metricIndex:e.metricIndex,metric:e.metric,updatedAt:t}}l(jS,"cecMetricMetadata");function iP(e,t,a,r="",n=void 0){if(!Yy(t))throw Error("请选择责任部门");const i=Hee(a),s=kS(t,i),o=s?.name||i,d=rb(e),p=r?d.find(u=>u.id===r):d.find(u=>u.department===t&&u.metric===o);if(["费用减免","商务谈判"].includes(i))throw Error("请按实际事项填写明确的二级类目，不使用“费用减免”或“商务谈判”统称");if(r&&!p)throw Error("降本指标不存在，请刷新后重试");if(r&&p.department!==t)throw Error("不能变更已有指标的责任部门");if(d.some(u=>u.department===t&&u.metric===o&&u.id!==p?.id))throw Error("同一部门已存在该降本指标");if(n==="")throw Error("请选择降本分类");const c=Fm(n===void 0?p?.category:n);if(!c)throw Error(n===void 0?"请填写降本分类；旧模板仅支持已有且已分类的指标":"降本分类须为："+Gy.map(u=>u.name).join("、"));if(s&&c.id!==s.category)throw Error("“"+s.name+"”的一级类目应为“"+Um(s.category)+"”");if(p)return{...p,metric:o,name:o,category:c.id};const m=Math.max(-1,...d.filter(u=>u.department===t).map(u=>u.metricIndex))+1;return{id:t+"-"+m,department:t,category:c.id,metricIndex:m,metric:o,name:o,owner:""}}l(iP,"cecResolveMetric");function Vee(e,t){const a=l(u=>JSON.parse(JSON.stringify(u)),"copy"),r=new Map(vS.map(u=>[u.id,a(u)])),n=new Map(e.items.map(u=>[u.id,u])),i=Object.fromEntries(e.items.map(u=>[u.id,kS(u.department,u.metric)?.id||Cee[u.id]||null]));if(t.costDirectoryVersion===1){const u={...i,...t.costDirectoryAssignments};for(const[g,f]of Object.entries(t.metrics||{}))r.has(g)||r.set(g,{id:g,...f,name:f.metric,owner:""});return{store:t,items:[...r.values()],ledger:sP(e.ledger,u)}}const s={...t.metrics},o=new Set([...n.keys(),...Object.keys(s),...Object.keys(t.months).map(u=>u.split("|")[0])]),d={...i},p={};for(const u of o){const g=n.get(u),f=s[u],x={...g,...f,metric:f?.metric||g?.metric};if(!x.department||!x.metric)continue;const y=kS(x.department,x.metric),w=Object.keys(t.months).some(S=>S.startsWith(u+"|"))||!!f?.metric;if(!y&&!w)continue;const k=y?.id||(r.has(u)?"legacy-"+u:u);d[u]=k;const v=y||{...x,id:k,category:null,name:x.metric,owner:""};r.has(k)||r.set(k,a(v)),(f||!y)&&(p[k]={department:v.department,category:v.category,metricIndex:v.metricIndex,metric:v.metric,updatedAt:f?.updatedAt||""})}const c={},m=new Set(Object.keys(t.months).map(u=>{const[g,f]=u.split("|");return(d[g]||g)+"|"+f}));for(const u of m){const[g,f]=u.split("|"),x=[...o].filter(k=>(d[k]||k)===g),y=x.map(k=>t.months[k+"|"+f]).filter(Boolean),w={updatedAt:y.map(k=>k.updatedAt||"").sort().at(-1)||"",note:[...new Set(y.map(k=>k.note).filter(Boolean))].join("；")};if(y.some(k=>Object.hasOwn(k,"actualCents"))){const k=x.map(v=>{const S=t.months[v+"|"+f];if(S&&Object.hasOwn(S,"actualCents"))return S.actualCents;const j=e.ledger.find(A=>A.itemId===v&&A.month===f),C=j&&!j.actualMissing?j.confirmations.filter(A=>A.date<=R):[];return C.length?C.reduce((A,M)=>A+M.cents,0):null}).filter(Number.isFinite);w.actualCents=k.length?k.reduce((v,S)=>v+S,0):null}c[u]=w}return{items:[...r.values()],ledger:sP(e.ledger,d),store:{...t,metrics:p,months:c,costDirectoryVersion:1,costDirectoryAssignments:d}}}l(Vee,"cecUpgradeDepartmentDirectory");function sP(e,t){const a=new Map;for(const r of e){const n=t[r.itemId];if(!n)continue;const i=n+"|"+r.month;a.has(i)||a.set(i,{...r,itemId:n,confirmations:[],targetCents:0,actualMissing:!0});const s=a.get(i);s.targetCents+=r.targetCents||0,s.actualMissing=s.actualMissing&&!!r.actualMissing,s.confirmations.push(...r.confirmations)}return[...a.values()]}l(sP,"cecDirectoryLedger");const oP="cost-efficiency-config-v1",Dn=l(e=>JSON.parse(JSON.stringify(e)),"cecCopy"),as={items:Dn(Er),ledger:Dn(Qs)},ue={tab:"actual",mode:"month",year:+Mt().slice(0,4),month:+Mt().slice(5,7),department:"",category:"",query:"",page:1},$c=l((e,t)=>`${e}-${String(t).padStart(2,"0")}`,"cecMonth"),fi=l((e,t)=>e+"|"+t,"cecRecordKey"),Yy=l(e=>rn.find(t=>t.id===e),"cecDepartment");function Sc(e){const t=String(e||"").trim().replace(/\(/g,"（").replace(/\)/g,"）"),a={"采购部（去计划）":"采购部","发货部（去仓储）":"发货部"};return rn.find(r=>r.name===(a[t]||t))}l(Sc,"cecDepartmentByName");const AS=l(()=>new Date().toLocaleString("sv-SE",{timeZone:"Asia/Shanghai"}),"cecTime");function Vm(e){const t=e.filter(a=>a?.updatedAt).sort((a,r)=>a.updatedAt.localeCompare(r.updatedAt)).at(-1);return{updatedAt:t?.updatedAt||"",actor:t?.actor||""}}l(Vm,"cecLatestUpdate");const lP=l(e=>e==null?"":(e/100).toFixed(2),"cecInput"),MS=l(e=>e==null?"--":(e/100).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2}),"cecMoney");function xl(e,t=!1){const a=String(e??"").trim();if(!a)return null;if(!(t?/^-?\d{1,9}(?:\.\d{1,2})?$/:/^\d{1,9}(?:\.\d{1,2})?$/).test(a))throw Error((t?"目标金额须在±999,999,999.99内":"实际金额须为0至999,999,999.99")+"，最多两位小数");const[r,n=""]=a.replace(/^-/,"").split(".");return(a.startsWith("-")?-1:1)*(Number(r)*100+Number(n.padEnd(2,"0")))||0}l(xl,"cecAmount");function qS(e,t){const a=as.ledger.find(i=>i.itemId===e&&i.month===t),r=a&&!a.actualMissing?a.confirmations.filter(i=>i.date<=R):[],n=r.length?r.reduce((i,s)=>i+s.cents,0):null;return{targetCents:a?.targetCents??null,actualCents:n,note:"",updatedAt:""}}l(qS,"cecSeedCell");function Bee(e){if(e?.version===4&&e.metrics&&e.months&&e.departmentTargets)return e;if([2,3].includes(e?.version)&&e.metrics&&e.months)return{...e,version:3,metrics:Object.fromEntries(Object.entries(e.metrics).map(([n,i])=>[n,e.version===3?{department:i.department,metricIndex:i.metricIndex,metric:i.metric,...Object.hasOwn(i,"category")?{category:i.category}:{},updatedAt:i.updatedAt||""}:{updatedAt:i.updatedAt||""}]))};const t={version:3,metrics:{},months:{}};if(e?.version!==1||!e.projects||!e.months)return t;const a=new Map(as.items.map(n=>[n.id,n]));for(const n of Object.values(e.projects))a.set(n.id,n);const r=l(n=>{const i=n.filter(s=>s!=null);return i.length?i.reduce((s,o)=>s+o,0):null},"sum");for(const n of as.items){const i=[...a.values()].filter(d=>d.department===n.department&&d.metricIndex===n.metricIndex),s=i.map(d=>e.projects[d.id]).filter(Boolean);s.length&&(t.metrics[n.id]={updatedAt:s.map(d=>d.updatedAt||"").sort().at(-1)});const o=new Set(as.ledger.filter(d=>d.itemId===n.id).map(d=>d.month));for(const d of Object.keys(e.months))i.some(p=>d.startsWith(p.id+"|"))&&o.add(d.split("|")[1]);for(const d of o){const p=i.map(u=>({...qS(u.id,d),...e.months[fi(u.id,d)]})),c={targetCents:r(p.map(u=>u.targetCents)),actualCents:r(p.map(u=>u.actualCents)),note:[...new Set(p.map(u=>u.note).filter(Boolean))].join("；"),updatedAt:p.map(u=>u.updatedAt||"").sort().at(-1)||""},m=qS(n.id,d);(c.targetCents!==m.targetCents||c.actualCents!==m.actualCents||c.note||c.updatedAt)&&(t.months[fi(n.id,d)]=c)}}return t}l(Bee,"cecMigrate");let na={version:3,metrics:{},months:{}};try{na=Bee(JSON.parse(localStorage.getItem(oP)||"null"))}catch{}na=ccMigrateChallengeTargets(Kee(na));const RS=Vee(as,na);as.items=RS.items,as.ledger=RS.ledger,na=RS.store;function TS(e,t){return{...qS(e,t),...na.months[fi(e,t)]}}l(TS,"cecCell");function dP(){Er.splice(0,Er.length,...rb(na)),Qs.splice(0,Qs.length,...Dn(as.ledger));for(const e of Qs)delete e.targetCents;gi.splice(0,gi.length,...Er.map(e=>({...e,name:e.metric})));for(const e of rn)e.metrics=Er.filter(t=>t.department===e.id).map(t=>t.metric);for(const[e,t]of Object.entries(na.months)){const[a,r]=e.split("|");if(!Er.some(i=>i.id===a)||!/^\d{4}-\d{2}$/.test(r))continue;let n=Qs.find(i=>i.itemId===a&&i.month===r);if(n||(n={id:"CB-CONFIG-"+e,itemId:a,month:r,actualMissing:!0,confirmations:[]},Qs.push(n)),Object.hasOwn(t,"actualCents")){const i=new Date(Date.UTC(+r.slice(0,4),+r.slice(5,7),0)).toISOString().slice(0,10),s=r===R.slice(0,7)?R:i;n.actualFromStore=!0,n.actualMissing=t.actualCents===null,n.confirmations=t.actualCents===null?[]:[{id:"CFG-"+e,date:s,cents:t.actualCents}]}}}l(dP,"cecApplyStore");function Gee(e){const t=Dn(e),a=AS();for(const r of["metrics","months","departmentTargets","departmentChallengeTargets"])for(const[n,i]of Object.entries(t[r]||{}))JSON.stringify(i)!==JSON.stringify(na[r]?.[n])&&Object.assign(i,{actor:"管理员",updatedAt:a});for(const r of t.details||[])(na.details||[]).some(n=>n.id===r.id)||Object.assign(r,{actor:"管理员",updatedAt:a});try{localStorage.setItem(oP,JSON.stringify(t))}catch{throw Error("保存失败，请检查浏览器存储后重试")}na=t,dP(),eP()}l(Gee,"cecCommit");function goe(){const e=ue.query.trim().toLowerCase();return Er.filter(t=>(!ue.department||t.department===ue.department)&&(!ue.category||(ue.category==="unclassified"?!Fm(t.category):t.category===ue.category))&&(!e||t.metric.toLowerCase().includes(e)))}l(goe,"cecFiltered"),dP();function pP(){return{mode:ue.mode,year:ue.year,value:ue.mode==="month"?ue.month:ue.mode==="quarter"?Math.ceil(ue.month/3):1}}l(pP,"cecPeriod");function cP(){const e=pP(),t=e.mode==="year"?1:e.mode==="quarter"?(e.value-1)*3+1:e.value,a=e.mode==="year"?12:e.mode==="quarter"?e.value*3:e.value;return Array.from({length:a-t+1},(r,n)=>$c(e.year,t+n))}l(cP,"cecSelectedMonths");function foe(e){const t=cP().map(r=>TS(e,r)),a=l(r=>{const n=t.map(i=>i[r]).filter(i=>i!==null);return n.length?n.reduce((i,s)=>i+s,0):null},"sum");return{targetCents:a("targetCents"),actualCents:a("actualCents"),note:[...new Set(t.map(r=>r.note).filter(Boolean))].join("；"),...Vm(t)}}l(foe,"cecSummaryCell");function Kee(e){if(e.version===4&&e.departmentTargets)return e;const t=rb(e),a=new Map(t.map(s=>[s.id,s.department])),r=new Map(as.ledger.map(s=>[fi(s.itemId,s.month),s.targetCents]));for(const[s,o]of Object.entries(e.months))Object.hasOwn(o,"targetCents")&&r.set(s,o.targetCents);const n={};for(const[s,o]of r){const[d,p]=s.split("|"),c=a.get(d);if(!c||!Number.isFinite(o))continue;const m=fi(c,p),u=n[m];n[m]={targetCents:(u?.targetCents??0)+o,updatedAt:[u?.updatedAt||"",e.months[s]?.updatedAt||""].sort().at(-1)}}const i=Object.fromEntries(Object.entries(e.months).map(([s,o])=>{const{targetCents:d,...p}=o;return[s,p]}));return{...e,version:4,months:i,departmentTargets:n}}l(Kee,"cecMigrateDepartmentTargets");function _y(e,t){return na.departmentTargets[fi(e,t)]||{targetCents:null,updatedAt:""}}l(_y,"cecDepartmentTargetCell");function Wee(e,t=ue.year){const a=Array.from({length:12},(n,i)=>_y(e,$c(t,i+1)).targetCents),r=a.filter(Number.isFinite);return{values:a,total:r.length?r.reduce((n,i)=>n+i,0):null}}l(Wee,"cecAnnualDepartmentTarget");function hoe(e){const t=cP().map(r=>_y(e,r)),a=t.map(r=>r.targetCents).filter(Number.isFinite);return{targetCents:a.length?a.reduce((r,n)=>r+n,0):null,...Vm(t)}}l(hoe,"cecDepartmentTargetSummary");function zS(e,t){const a=new Set(e.map(n=>n.department));let r=null;for(const[n,i]of Object.entries(na.departmentTargets)){const[s,o]=n.split("|");a.has(s)&&o>=t.first&&o<=t.last&&Number.isFinite(i.targetCents)&&(r=(r??0)+i.targetCents)}return r}l(zS,"cecDepartmentTargetTotal");
+i0=l(function(e){const t=rn[e];t&&tP(t.id)},"costDetail");function Uee(e){return Zh(Er.filter(t=>t.department===e))}l(Uee,"cecDepartmentCatalog");function rb(e){const t=Dn(as.items),a=new Map(t.map(r=>[r.id,r]));for(const[r,n]of Object.entries(e.metrics||{})){const i=a.get(r);if(i){typeof n.metric=="string"&&n.metric.trim()&&(i.metric=n.metric.trim()),Object.hasOwn(n,"category")&&(i.category=Fm(n.category)?.id||null),i.name=i.metric,i.updatedAt=n.updatedAt||"";continue}if(!Yy(n.department)||!Number.isInteger(n.metricIndex)||n.metricIndex<0||typeof n.metric!="string"||!n.metric.trim())continue;const s={id:r,department:n.department,category:Fm(n.category)?.id||null,metricIndex:n.metricIndex,metric:n.metric.trim(),name:n.metric.trim(),owner:"",updatedAt:n.updatedAt||""};t.push(s),a.set(r,s)}return t}l(rb,"cecMetricCatalog");function Hee(e){const t=String(e??"").trim();if(!t)throw Error("请输入降本指标");if(t.length>80)throw Error("降本指标不能超过80字");return t}l(Hee,"cecMetricName");function jS(e,t){return{department:e.department,category:e.category,metricIndex:e.metricIndex,metric:e.metric,updatedAt:t}}l(jS,"cecMetricMetadata");function iP(e,t,a,r="",n=void 0){if(!Yy(t))throw Error("请选择责任部门");const i=Hee(a),s=kS(t,i),o=s?.name||i,d=rb(e),p=r?d.find(u=>u.id===r):d.find(u=>u.department===t&&u.metric===o);if(["费用减免","商务谈判"].includes(i))throw Error("请按实际事项填写明确的二级类目，不使用“费用减免”或“商务谈判”统称");if(r&&!p)throw Error("降本指标不存在，请刷新后重试");if(r&&p.department!==t)throw Error("不能变更已有指标的责任部门");if(d.some(u=>u.department===t&&u.metric===o&&u.id!==p?.id))throw Error("同一部门已存在该降本指标");if(n==="")throw Error("请选择降本分类");const c=Fm(n===void 0?p?.category:n);if(!c)throw Error(n===void 0?"请填写降本分类；旧模板仅支持已有且已分类的指标":"降本分类须为："+Gy.map(u=>u.name).join("、"));if(s&&c.id!==s.category)throw Error("“"+s.name+"”的一级类目应为“"+Um(s.category)+"”");if(p)return{...p,metric:o,name:o,category:c.id};const m=Math.max(-1,...d.filter(u=>u.department===t).map(u=>u.metricIndex))+1;return{id:t+"-"+m,department:t,category:c.id,metricIndex:m,metric:o,name:o,owner:""}}l(iP,"cecResolveMetric");function Vee(e,t){const a=l(u=>JSON.parse(JSON.stringify(u)),"copy"),r=new Map(vS.map(u=>[u.id,a(u)])),n=new Map(e.items.map(u=>[u.id,u])),i=Object.fromEntries(e.items.map(u=>[u.id,kS(u.department,u.metric)?.id||Cee[u.id]||null]));if(t.costDirectoryVersion===1){const u={...i,...t.costDirectoryAssignments};for(const[g,f]of Object.entries(t.metrics||{}))r.has(g)||r.set(g,{id:g,...f,name:f.metric,owner:""});return{store:t,items:[...r.values()],ledger:sP(e.ledger,u)}}const s={...t.metrics},o=new Set([...n.keys(),...Object.keys(s),...Object.keys(t.months).map(u=>u.split("|")[0])]),d={...i},p={};for(const u of o){const g=n.get(u),f=s[u],x={...g,...f,metric:f?.metric||g?.metric};if(!x.department||!x.metric)continue;const y=kS(x.department,x.metric),w=Object.keys(t.months).some(S=>S.startsWith(u+"|"))||!!f?.metric;if(!y&&!w)continue;const k=y?.id||(r.has(u)?"legacy-"+u:u);d[u]=k;const v=y||{...x,id:k,category:null,name:x.metric,owner:""};r.has(k)||r.set(k,a(v)),(f||!y)&&(p[k]={department:v.department,category:v.category,metricIndex:v.metricIndex,metric:v.metric,updatedAt:f?.updatedAt||""})}const c={},m=new Set(Object.keys(t.months).map(u=>{const[g,f]=u.split("|");return(d[g]||g)+"|"+f}));for(const u of m){const[g,f]=u.split("|"),x=[...o].filter(k=>(d[k]||k)===g),y=x.map(k=>t.months[k+"|"+f]).filter(Boolean),w={updatedAt:y.map(k=>k.updatedAt||"").sort().at(-1)||"",note:[...new Set(y.map(k=>k.note).filter(Boolean))].join("；")};if(y.some(k=>Object.hasOwn(k,"actualCents"))){const k=x.map(v=>{const S=t.months[v+"|"+f];if(S&&Object.hasOwn(S,"actualCents"))return S.actualCents;const j=e.ledger.find(A=>A.itemId===v&&A.month===f),C=j&&!j.actualMissing?j.confirmations.filter(A=>A.date<=R):[];return C.length?C.reduce((A,M)=>A+M.cents,0):null}).filter(Number.isFinite);w.actualCents=k.length?k.reduce((v,S)=>v+S,0):null}c[u]=w}return{items:[...r.values()],ledger:sP(e.ledger,d),store:{...t,metrics:p,months:c,costDirectoryVersion:1,costDirectoryAssignments:d}}}l(Vee,"cecUpgradeDepartmentDirectory");function sP(e,t){const a=new Map;for(const r of e){const n=t[r.itemId];if(!n)continue;const i=n+"|"+r.month;a.has(i)||a.set(i,{...r,itemId:n,confirmations:[],targetCents:0,actualMissing:!0});const s=a.get(i);s.targetCents+=r.targetCents||0,s.actualMissing=s.actualMissing&&!!r.actualMissing,s.confirmations.push(...r.confirmations)}return[...a.values()]}l(sP,"cecDirectoryLedger");const oP="cost-efficiency-config-v1",Dn=l(e=>JSON.parse(JSON.stringify(e)),"cecCopy"),as={items:Dn(Er),ledger:Dn(Qs)},ue={tab:"actual",mode:"month",year:+Mt().slice(0,4),month:+Mt().slice(5,7),department:"",category:"",query:"",page:1},$c=l((e,t)=>`${e}-${String(t).padStart(2,"0")}`,"cecMonth"),fi=l((e,t)=>e+"|"+t,"cecRecordKey"),Yy=l(e=>rn.find(t=>t.id===e),"cecDepartment");function Sc(e){const t=String(e||"").trim().replace(/\(/g,"（").replace(/\)/g,"）"),a={"采购部（去计划）":"采购部","发货部（去仓储）":"发货部"};return rn.find(r=>r.name===(a[t]||t))}l(Sc,"cecDepartmentByName");const AS=l(()=>new Date().toLocaleString("sv-SE",{timeZone:"Asia/Shanghai"}),"cecTime");function Vm(e){const t=e.filter(a=>a?.updatedAt).sort((a,r)=>a.updatedAt.localeCompare(r.updatedAt)).at(-1);return{updatedAt:t?.updatedAt||"",actor:t?.actor||""}}l(Vm,"cecLatestUpdate");const lP=l(e=>e==null?"":(e/100).toFixed(2),"cecInput"),MS=l(e=>e==null?"--":(e/100).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2}),"cecMoney");function xl(e,t=!1){const a=String(e??"").trim();if(!a)return null;if(!(t?/^-?\d{1,9}(?:\.\d{1,2})?$/:/^\d{1,9}(?:\.\d{1,2})?$/).test(a))throw Error((t?"目标金额须在±999,999,999.99内":"实际金额须为0至999,999,999.99")+"，最多两位小数");const[r,n=""]=a.replace(/^-/,"").split(".");return(a.startsWith("-")?-1:1)*(Number(r)*100+Number(n.padEnd(2,"0")))||0}l(xl,"cecAmount");function qS(e,t){const a=as.ledger.find(i=>i.itemId===e&&i.month===t),r=a&&!a.actualMissing?a.confirmations.filter(i=>i.date<=R):[],n=r.length?r.reduce((i,s)=>i+s.cents,0):null;return{targetCents:a?.targetCents??null,actualCents:n,note:"",updatedAt:""}}l(qS,"cecSeedCell");function Bee(e){if(e?.version===4&&e.metrics&&e.months&&e.departmentTargets)return e;if([2,3].includes(e?.version)&&e.metrics&&e.months)return{...e,version:3,metrics:Object.fromEntries(Object.entries(e.metrics).map(([n,i])=>[n,e.version===3?{department:i.department,metricIndex:i.metricIndex,metric:i.metric,...Object.hasOwn(i,"category")?{category:i.category}:{},updatedAt:i.updatedAt||""}:{updatedAt:i.updatedAt||""}]))};const t={version:3,metrics:{},months:{}};if(e?.version!==1||!e.projects||!e.months)return t;const a=new Map(as.items.map(n=>[n.id,n]));for(const n of Object.values(e.projects))a.set(n.id,n);const r=l(n=>{const i=n.filter(s=>s!=null);return i.length?i.reduce((s,o)=>s+o,0):null},"sum");for(const n of as.items){const i=[...a.values()].filter(d=>d.department===n.department&&d.metricIndex===n.metricIndex),s=i.map(d=>e.projects[d.id]).filter(Boolean);s.length&&(t.metrics[n.id]={updatedAt:s.map(d=>d.updatedAt||"").sort().at(-1)});const o=new Set(as.ledger.filter(d=>d.itemId===n.id).map(d=>d.month));for(const d of Object.keys(e.months))i.some(p=>d.startsWith(p.id+"|"))&&o.add(d.split("|")[1]);for(const d of o){const p=i.map(u=>({...qS(u.id,d),...e.months[fi(u.id,d)]})),c={targetCents:r(p.map(u=>u.targetCents)),actualCents:r(p.map(u=>u.actualCents)),note:[...new Set(p.map(u=>u.note).filter(Boolean))].join("；"),updatedAt:p.map(u=>u.updatedAt||"").sort().at(-1)||""},m=qS(n.id,d);(c.targetCents!==m.targetCents||c.actualCents!==m.actualCents||c.note||c.updatedAt)&&(t.months[fi(n.id,d)]=c)}}return t}l(Bee,"cecMigrate");let na={version:3,metrics:{},months:{}};try{na=Bee(JSON.parse(localStorage.getItem(oP)||"null"))}catch{}na=ccMigrateChallengeTargets(Kee(na));const RS=Vee(as,na);as.items=RS.items,as.ledger=RS.ledger,na=RS.store;function TS(e,t){return{...qS(e,t),...na.months[fi(e,t)]}}l(TS,"cecCell");function dP(){Er.splice(0,Er.length,...rb(na)),Qs.splice(0,Qs.length,...Dn(as.ledger));for(const e of Qs)delete e.targetCents;gi.splice(0,gi.length,...Er.map(e=>({...e,name:e.metric})));for(const e of rn)e.metrics=Er.filter(t=>t.department===e.id).map(t=>t.metric);for(const[e,t]of Object.entries(na.months)){const[a,r]=e.split("|");if(!Er.some(i=>i.id===a)||!/^\d{4}-\d{2}$/.test(r))continue;let n=Qs.find(i=>i.itemId===a&&i.month===r);if(n||(n={id:"CB-CONFIG-"+e,itemId:a,month:r,actualMissing:!0,confirmations:[]},Qs.push(n)),Object.hasOwn(t,"actualCents")){const i=new Date(Date.UTC(+r.slice(0,4),+r.slice(5,7),0)).toISOString().slice(0,10),s=r===R.slice(0,7)?R:i;n.actualFromStore=!0,n.actualMissing=t.actualCents===null,n.confirmations=t.actualCents===null?[]:[{id:"CFG-"+e,date:s,cents:t.actualCents}]}}}l(dP,"cecApplyStore");function Gee(e){const t=Dn(e),a=AS();for(const r of["metrics","months","departmentTargets","departmentChallengeTargets"])for(const[n,i]of Object.entries(t[r]||{}))JSON.stringify(i)!==JSON.stringify(na[r]?.[n])&&Object.assign(i,{actor:"管理员",updatedAt:a});for(const r of t.details||[])(na.details||[]).some(n=>n.id===r.id)||Object.assign(r,{actor:"管理员",updatedAt:a});try{localStorage.setItem(oP,JSON.stringify(t))}catch{throw Error("保存失败，请检查浏览器存储后重试")}na=t,dP(),eP(),window.dispatchEvent(new Event("pb-savings-changed"))}l(Gee,"cecCommit");function goe(){const e=ue.query.trim().toLowerCase();return Er.filter(t=>(!ue.department||t.department===ue.department)&&(!ue.category||(ue.category==="unclassified"?!Fm(t.category):t.category===ue.category))&&(!e||t.metric.toLowerCase().includes(e)))}l(goe,"cecFiltered"),dP();function pP(){return{mode:ue.mode,year:ue.year,value:ue.mode==="month"?ue.month:ue.mode==="quarter"?Math.ceil(ue.month/3):1}}l(pP,"cecPeriod");function cP(){const e=pP(),t=e.mode==="year"?1:e.mode==="quarter"?(e.value-1)*3+1:e.value,a=e.mode==="year"?12:e.mode==="quarter"?e.value*3:e.value;return Array.from({length:a-t+1},(r,n)=>$c(e.year,t+n))}l(cP,"cecSelectedMonths");function foe(e){const t=cP().map(r=>TS(e,r)),a=l(r=>{const n=t.map(i=>i[r]).filter(i=>i!==null);return n.length?n.reduce((i,s)=>i+s,0):null},"sum");return{targetCents:a("targetCents"),actualCents:a("actualCents"),note:[...new Set(t.map(r=>r.note).filter(Boolean))].join("；"),...Vm(t)}}l(foe,"cecSummaryCell");function Kee(e){if(e.version===4&&e.departmentTargets)return e;const t=rb(e),a=new Map(t.map(s=>[s.id,s.department])),r=new Map(as.ledger.map(s=>[fi(s.itemId,s.month),s.targetCents]));for(const[s,o]of Object.entries(e.months))Object.hasOwn(o,"targetCents")&&r.set(s,o.targetCents);const n={};for(const[s,o]of r){const[d,p]=s.split("|"),c=a.get(d);if(!c||!Number.isFinite(o))continue;const m=fi(c,p),u=n[m];n[m]={targetCents:(u?.targetCents??0)+o,updatedAt:[u?.updatedAt||"",e.months[s]?.updatedAt||""].sort().at(-1)}}const i=Object.fromEntries(Object.entries(e.months).map(([s,o])=>{const{targetCents:d,...p}=o;return[s,p]}));return{...e,version:4,months:i,departmentTargets:n}}l(Kee,"cecMigrateDepartmentTargets");function _y(e,t){return na.departmentTargets[fi(e,t)]||{targetCents:null,updatedAt:""}}l(_y,"cecDepartmentTargetCell");function Wee(e,t=ue.year){const a=Array.from({length:12},(n,i)=>_y(e,$c(t,i+1)).targetCents),r=a.filter(Number.isFinite);return{values:a,total:r.length?r.reduce((n,i)=>n+i,0):null}}l(Wee,"cecAnnualDepartmentTarget");function hoe(e){const t=cP().map(r=>_y(e,r)),a=t.map(r=>r.targetCents).filter(Number.isFinite);return{targetCents:a.length?a.reduce((r,n)=>r+n,0):null,...Vm(t)}}l(hoe,"cecDepartmentTargetSummary");function zS(e,t){const a=new Set(e.map(n=>n.department));let r=null;for(const[n,i]of Object.entries(na.departmentTargets)){const[s,o]=n.split("|");a.has(s)&&o>=t.first&&o<=t.last&&Number.isFinite(i.targetCents)&&(r=(r??0)+i.targetCents)}return r}l(zS,"cecDepartmentTargetTotal");
 function ccMigrateChallengeTargets(store) {
   if (Object.hasOwn(store,"departmentChallengeTargets")) return store;
   const targets = {research:900,purchase:3800,warehouse:200,risk:350,shipping:260,planning:48,quality:360,user:560,product:410};
@@ -14161,7 +14601,7 @@ const s=E("ui-import-history-pages",10);e.page=Math.max(1,Math.min(e.page,Math.c
     const detail = '<button type="button" class="link" data-ui-history-detail="'+batchId+'">查看失败明细</button>';
     actions = detail + '<button type="button" class="link" data-ui-history-download="'+batchId+'">下载失败数据</button>';
   }
-  const monthNote = [planRiskImportModule, shippingMonthlyImportModule, selectionTargetImportModule, supplierTargetImportModule].includes(e.module) && o.coverageMonths?.length
+  const monthNote = [planRiskImportModule, shippingMonthlyImportModule, selectionTargetImportModule, supplierTargetImportModule, savingsTargetModule].includes(e.module) && o.coverageMonths?.length
     ? ([selectionTargetImportModule,supplierTargetImportModule].includes(e.module) ? " · 所属周期 " : " · 所属月份 ") + o.coverageMonths.map(c => h(c)).join("、") : "";
   return[n(o.at),h(o.file),h(o.actor),$(d.total),$(d.success),$(d.failure),'<span class="ui-history-status'+(d.failed?" is-error":"")+'">'+d.status+"</span>","成功 "+$(d.success)+" 条，失败 "+$(d.failure)+" 条，跳过空行 "+$(d.skipped)+" 条"+(o.coverageYears?.length?"；覆盖年份："+o.coverageYears.map(c=>h(c)+"年").join("、"):"")+monthNote,actions]}), supplyChainImportHeadings([3, 4, 5], sort));
 if (sort) Gs(a, sort);
@@ -16431,6 +16871,7 @@ window.__PB_MANAGEMENT_RUNTIME__={version:"20261117",spuDetailAction:procurement
   openMetricDetails: openProcurementMetricDetails,
   personnel: {
     people: procurementMetricPeople,
+    savingsYears: procurementKpiYears,
     sources: procurementPersonSources,
     dashboard: procurementPersonnelPanel,
     openActivityImport: openPmActivityImport,
@@ -42802,7 +43243,7 @@ table.cw-cost-warning-table {
   const quotePersonnel = quoteRuntime.personnel;
   const quoteOwners = quotePersonnel.people.map(({ name }) => name);
   quotePersonnel.quoteRules = quoteTabs.map(({ label, rule }) => ({ title: label, description: rule }));
-  const quoteYears = [2024, 2025, 2026];
+  const quoteYears = quotePersonnel.savingsYears;
   const quoteState = {
     category: "",
     chainGroup: "all",
@@ -43244,6 +43685,7 @@ table.cw-cost-warning-table {
   window.addEventListener("pb-personnel-chains-changed", refreshQuoteView);
   window.addEventListener("new-approval-updated", () => queueMicrotask(refreshQuoteView));
   window.addEventListener("pb-selection-targets-changed", refreshQuoteView);
+  window.addEventListener("pb-savings-changed", refreshQuoteView);
   window.addEventListener("pb-supplier-targets-changed", refreshQuoteView);
   window.addEventListener("lifecycle-targets-updated", () => queueMicrotask(refreshQuoteView));
   function refreshQuoteView() {
