@@ -12293,7 +12293,11 @@ function scpSelfDevelopedSourcingProjects() {
   return Kh().filter(({ project }) => project.type === "自研");
 }
 
-function scpProjectAlerts(period, goals, query = "") {
+// 两处引入预警统一使用当年目标、统计截止日和自研项目范围。
+function scpProjectAlerts(query = "") {
+  const year = Number(R.slice(0,4));
+  const period = mi({ year, mode: "year", value: 1 });
+  const goals = ui(year);
   const alerts = [];
   for (const row of scpSelfDevelopedSourcingProjects()) {
     const { project } = row;
@@ -12303,9 +12307,9 @@ function scpProjectAlerts(period, goals, query = "") {
     const gaps = scpProjectStages.map(([key, , target]) =>
       Number.isFinite(goals[target]) ? Math.max(0, goals[target] - stats[key]) : 0);
     const missing = gaps.filter(n => n > 0).length;
-    if (missing) alerts.push({...row, stats, missing, gap:gaps.reduce((sum, n) => sum + n, 0)});
+    if (missing) alerts.push({...row, chain:qt(project), stats, missing, gap:gaps.reduce((sum, n) => sum + n, 0)});
   }
-  return alerts;
+  return { period, goals, alerts };
 }
 
 // 仅为引入预警的内置项目补充展示渠道。按项目编号固定，优先保留项目已配置的全部渠道。
@@ -12363,8 +12367,11 @@ function syncSupplierProjectPage() {
     existing.remove();
   }
   if (!hash.startsWith(sourcingFlowPrefix)) return;
-  const row = Kh().find(item => sourcingFlowPrefix + encodeURIComponent(item.project.id) === hash);
-  if (!row) return;
+  const row = scpSelfDevelopedSourcingProjects().find(item => sourcingFlowPrefix + encodeURIComponent(item.project.id) === hash);
+  if (!row) {
+    location.replace("#pb-risk");
+    return;
+  }
   const {project, category} = row;
   const year = Number(R.slice(0,4));
   const period = mi({year,mode:"year",value:1});
@@ -12468,7 +12475,7 @@ function showSupplierProjectList(rows, period, goals, chain) {
       <label class="ui-search-field unified-input-group ui-business-search">
         <input type="search" class="ui-search-input" autocomplete="off" aria-label="搜索产品名称、型号或寻源责任人" placeholder="搜索产品名称 / 型号 / 寻源责任人">
       </label>
-      <span class="pb-sourcing-legend">实际 / 目标（家）</span>
+      <span class="pb-sourcing-legend">仅统计自研项目 · 实际 / 目标（家）</span>
     </div>
     <div class="scp-partner-results"></div>
   </div>`,true);
@@ -12506,43 +12513,39 @@ function mountSupplierProjectWarning(card, mountChain, countChains) {
   if (card.querySelector(".pb-sourcing-grid")) return;
   const head = card.querySelector(":scope > .rhead");
   head.querySelector("h3").insertAdjacentHTML("afterbegin", '<i class="riskbadge"></i>');
-  head.insertAdjacentHTML("beforeend", '<span class="pb-sourcing-legend">实际 / 目标（家）</span><button type="button" class="link" data-sourcing-all aria-haspopup="dialog"></button>');
+  head.insertAdjacentHTML("beforeend", '<span class="pb-sourcing-legend">仅统计自研项目 · 实际 / 目标（家）</span><button type="button" class="link" data-sourcing-all aria-haspopup="dialog"></button>');
   const legend = head.querySelector(".pb-sourcing-legend");
   const more = head.querySelector("[data-sourcing-all]");
   card.insertAdjacentHTML("beforeend", '<div class="pb-risk-top8-grid pb-sourcing-grid" data-preserve-terms aria-live="polite"></div>');
   const grid = card.querySelector(".pb-sourcing-grid");
-  refreshSupplierProjectWarning = () => {
+  // 链群按钮只绑定一次，每次调用都读取最新的预警和目标。
+  function render(chain) {
     if (!card.isConnected) return;
-    const year = Number(R.slice(0,4));
-    const period = mi({year,mode:"year",value:1});
-    const goals = ui(year);
-    const alerts = scpProjectAlerts(period,goals).map(row => {
-      return {...row, buyer:supplierProjectBuyer(row.project), chain:qt(row.project)};
-    }).sort((a,b) => b.missing-a.missing || b.gap-a.gap || a.project.name.localeCompare(b.project.name,"zh-CN"));
-    function render(chain) {
-      supplierProjectChain = chain;
-      mountChain(head,countChains(alerts),chain,render,legend);
-      const rows = alerts.filter(row => ye(chain,row.chain));
-      more.textContent = "查看全部 " + $(rows.length) + " ›";
-      more.hidden = !rows.length;
-      more.onclick = () => showSupplierProjectList(rows,period,goals,chain);
-      grid.innerHTML = rows.slice(0,6).map((row,index) => `<button type="button" class="pb-risk-data-card pb-sourcing-card" data-sourcing-index="${index}" aria-haspopup="dialog">
-        <span class="pb-risk-data-card-head">
-          <span class="pb-risk-data-rank">${String(index+1).padStart(2,"0")}</span>
-          <span class="pb-risk-data-media">${supplierProjectImage(row.project)}</span>
-          <span class="pb-risk-data-copy"><strong title="${h(row.project.name)}">${supplierProjectTitle(row.project)}</strong>
-          <small>寻源责任人　${h(row.buyer)}</small></span>
-          <span class="pb-risk-data-detail">详情 ›</span>
-        </span>
-        ${supplierProjectFigures(row, goals)}
-      </button>`).join("") || '<div class="pb-q-empty">当前范围暂无引入数量预警</div>';
-      grid.onclick = event => {
-        const button = event.target.closest("[data-sourcing-index]");
-        if (button) showSupplierProjectDetails(rows[Number(button.dataset.sourcingIndex)]);
-      };
-    }
-    render(supplierProjectChain);
-  };
+    const {period, goals, alerts} = scpProjectAlerts();
+    alerts.sort((a,b) => b.missing-a.missing || b.gap-a.gap || a.project.name.localeCompare(b.project.name,"zh-CN"));
+    for (const row of alerts) row.buyer = supplierProjectBuyer(row.project);
+    supplierProjectChain = chain;
+    mountChain(head,countChains(alerts),chain,render,legend);
+    const rows = alerts.filter(row => ye(chain,row.chain));
+    more.textContent = "查看全部 " + $(rows.length) + " ›";
+    more.hidden = !rows.length;
+    more.onclick = () => showSupplierProjectList(rows,period,goals,chain);
+    grid.innerHTML = rows.slice(0,6).map((row,index) => `<button type="button" class="pb-risk-data-card pb-sourcing-card" data-sourcing-index="${index}" aria-haspopup="dialog">
+      <span class="pb-risk-data-card-head">
+        <span class="pb-risk-data-rank">${String(index+1).padStart(2,"0")}</span>
+        <span class="pb-risk-data-media">${supplierProjectImage(row.project)}</span>
+        <span class="pb-risk-data-copy"><strong title="${h(row.project.name)}">${supplierProjectTitle(row.project)}</strong>
+        <small>寻源责任人　${h(row.buyer)}</small></span>
+        <span class="pb-risk-data-detail">详情 ›</span>
+      </span>
+      ${supplierProjectFigures(row, goals)}
+    </button>`).join("") || '<div class="pb-q-empty">当前范围暂无引入数量预警</div>';
+    grid.onclick = event => {
+      const button = event.target.closest("[data-sourcing-index]");
+      if (button) showSupplierProjectDetails(rows[Number(button.dataset.sourcingIndex)]);
+    };
+  }
+  refreshSupplierProjectWarning = () => render(supplierProjectChain);
   refreshSupplierProjectWarning();
 }
 for (const name of ["pb-supplier-targets-changed","pb-supplier-roster-change"]) {
@@ -12550,11 +12553,8 @@ for (const name of ["pb-supplier-targets-changed","pb-supplier-roster-change"]) 
 }
 
 function Lz() {
-  const e = mi({ year: +R.slice(0,4), mode: "year", value: 1 });
-  const t = Te.projectQuery.trim().toLowerCase();
-  const a = ui(+R.slice(0,4));
-  const alerts = scpProjectAlerts(e, a, t);
-  const projectsFor = chain => alerts.filter(({ project }) => ye(chain, qt(project)));
+  const {period:e, goals:a, alerts} = scpProjectAlerts(Te.projectQuery.trim().toLowerCase());
+  const projectsFor = chain => alerts.filter(row => ye(chain, row.chain));
   const r = _h(projectsFor(Te.projectChain), Te.sorts.projects, (row, key) => row.stats[key]);
   const headers = scpProjectStages.map(([key, label]) => Nm(key, label, Te.sorts.projects, an("projects"))).join("");
   const cells = (scope, stats) => scpProjectStages.map(([key, , goal]) =>
@@ -13080,6 +13080,9 @@ function Kz(input, commit = false) {
       if (target.type === "tierGoal" && target.key.startsWith("material.")) input.value = input.placeholder;
     }
     if (!result.changed) return;
+    if (target.type === "standards" && scpProjectStages.some(([, , key]) => key === target.key)) {
+      window.dispatchEvent(new Event("pb-supplier-targets-changed"));
+    }
     if (target.type === "tierGoal" && target.key.startsWith("machine.") && !target.key.startsWith("machine.newAdmitted.")) {
       window.dispatchEvent(new Event("pb-supplier-targets-changed"));
       if (target.key.startsWith("machine.core.")) return refreshSupplierPartnerContent();
