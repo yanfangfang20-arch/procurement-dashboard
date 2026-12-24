@@ -2,61 +2,18 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>采购部看板 · 运营罗盘</title>
 <script>
-(function () {
-  // Preserve links to modules bookmarked before the department directory was added.
-  function openExistingLink() {
-    const query = new URLSearchParams(location.search);
-    if (!location.hash && !query.has("view") && !query.has("department")) return;
-    const target = new URL("dashboard.html", location.href);
-    target.search = location.search;
-    target.hash = location.hash || (query.has("department") ? "#plan-shipping" : "");
-    location.replace(target.href);
-  }
-  window.addEventListener("hashchange", openExistingLink);
-  openExistingLink();
+(() => {
+  const target = new URL("dashboard.html", location.href);
+  target.search = location.search;
+  const supply = ["management", "fulfillment", "shipping"].includes(target.searchParams.get("department"));
+  target.hash = location.hash || (supply ? "#plan-shipping" : target.searchParams.has("view") ? "" : "#pb-risk");
+  location.replace(target.href);
 })();
 </script>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>运营罗盘 · 部门看板</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:linear-gradient(180deg,#edf4ff 0,#f6f9fe 300px,#f6f9fe);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:#182f4f;min-height:100vh}
-header{height:64px;background:#ffffffd9;border-bottom:1px solid #dfe9f9;display:flex;align-items:center}
-.brand{margin:0 auto;max-width:1060px;width:91%;display:flex;align-items:center;font-size:22px;font-weight:700;gap:10px;color:#1b293c}
-.brand svg{color:#1d70ff;width:29px;height:30px}
-.brand small{font-size:13px;font-weight:400;color:#52688b;border-left:1px solid #cedaf0;margin-left:9px;padding-left:18px}
-main{max-width:940px;width:91%;margin:clamp(30px,7vh,86px) auto 30px}
-h1{font-size:29px;font-weight:650;line-height:1.35;margin:0 0 26px;letter-spacing:.5px}
-h2{font-size:15px;font-weight:600;margin:0 0 12px;display:flex;align-items:center;gap:9px;color:#466181}
-h2:before{content:"";width:3px;height:15px;border-radius:2px;background:#2c79fe}
-section+section{margin-top:28px}
-.rows{background:#fff;border:1px solid #dce6f6;border-radius:14px;box-shadow:0 5px 18px rgba(46,85,146,.035)}
-a{display:flex;align-items:center;padding:24px 28px;gap:20px;text-decoration:none;color:inherit;position:relative;border-radius:13px;transition:background-color .15s}
-a+a:before{content:"";position:absolute;left:26px;right:26px;top:0;border-top:1px solid #eaf0f9}
-a:hover,a:focus-visible{background:#f4f8ff;outline:2px solid #85b3ff;z-index:1}
-a>svg{flex:none;box-sizing:content-box;width:26px;height:26px;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-width:1.7;background:var(--tint);padding:13px;border-radius:14px}
-h3{margin:0 0 7px;font-size:18px;font-weight:600}
-p{margin:0;color:#627693;font-size:14px;line-height:1.7}
-.go{margin-left:auto;display:flex;align-items:center;gap:9px;font-size:14px;color:#1b64df;flex:none}
-.go:after{content:"";width:7px;height:7px;border-top:1.7px solid;border-right:1.7px solid;transform:rotate(45deg);margin-right:3px}
-footer{font-size:13px;margin-top:24px;line-height:1.8;color:#5c7292}
-@media(max-width:650px){a{gap:12px;padding:17px 14px}a>svg{width:22px;height:22px;padding:9px}h3{font-size:16px}h1{font-size:23px}p{font-size:13px}.go{font-size:0;gap:0}.brand{font-size:20px}main{margin-top:26px}}
-</style>
+<noscript><meta http-equiv="refresh" content="0;url=dashboard.html#pb-risk"></noscript>
 </head>
-<body>
-<header><div class="brand"><svg viewBox="0 0 30 30" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="3"/><rect x="2" y="12" width="6" height="16" rx="3"/><rect x="12" y="8" width="6" height="20" rx="3"/><rect x="22" y="2" width="6" height="26" rx="3"/></svg>运营罗盘<small>原型预览</small></div></header>
-<main>
-<h1>选择部门看板</h1>
-<section><h2>采购部</h2><div class="rows">
-<a href="dashboard.html#pb-risk" style="--ink:#226dee;--tint:#eaf2ff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l1 14H3L4 7Z M8 10V6a4 4 0 0 1 8 0v4 M9 15l2 2 4-4"/></svg><div><h3>采购部看板</h3><p>风险预警、供应商管理、合同管理、降本增效、项目进度等</p></div><span class="go">进入看板</span></a>
-</div></section>
-<section><h2>供应链中心</h2><div class="rows">
-<a href="dashboard.html?department=management#plan-shipping" style="--ink:#665bd8;--tint:#f0eeff"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M7 3v4 M17 3v4 M3 10h18 M8 17v-2 M12 17v-4 M16 17v-3"/></svg><div><h3>计划管理部</h3><p>风险预警、库存周转率、呆滞库存、翻新机统计、交付及时率</p></div><span class="go">进入看板</span></a>
-<a href="dashboard.html?department=fulfillment#plan-shipping" style="--ink:#078a86;--tint:#e1f7f3"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="18" rx="2.5"/><rect x="8" y="2" width="8" height="5" rx="1.5" fill="#e1f7f3"/><path d="M8 12h8 M8 16h5"/></svg><div><h3>订单管理部</h3><p>采购单统计、翻新机统计、交付及时率、部门管理</p></div><span class="go">进入看板</span></a>
-<a href="dashboard.html?department=shipping#plan-shipping" style="--ink:#2277b9;--tint:#e8f6ff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18H2V5h12v13H8 M14 9h4l4 5v4h-2 M14 18h2 M17 10v4h5"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><div><h3>发货部</h3><p>AI 总诊断、员工评级、订单与发货、调货与库存</p></div><span class="go">进入看板</span></a>
-</div></section>
-<footer>进入后可通过顶部「产品链看板」切换部门。导入的数据仅保存在当前浏览器中。</footer>
-</main>
-</body>
+<body></body>
 </html>
