@@ -3671,8 +3671,28 @@ table :is(th, td) :is(span, div, p, a, button, label, dl, dt, dd, b, strong, em,
 #ps-inventory .ps-stale-facet button:focus-visible {outline:2px solid #1677ff; outline-offset:1px}
 #ps-inventory .ps-stale-facet button[aria-pressed=true] {background:#eff5ff; border-color:#dce9fb; color:#2169ce}
 #ps-inventory .ps-stale-facet button[aria-pressed=true] span {background:#dfeaff; color:#2169ce}
-#plan-shipping #ps-inventory .ip-stale-panel>header h3 {display:inline-flex; align-items:center; gap:4px; font-size:16px!important}
-#plan-shipping #ps-inventory .ip-stale-panel>header h3 .metric-help {margin:0}
+#plan-shipping #ps-inventory .ip-stale-panel>header h3 {font-size:var(--type-section,18px)!important}
+#plan-shipping #ps-inventory .ip-stale-distribution-total {font-size:var(--type-body,14px); line-height:1.5;}
+#plan-shipping #ps-inventory .ip-stale-metric-switch button {min-height:30px;}
+#plan-shipping #ps-inventory .ip-stale-age-row {min-height:60px;}
+#plan-shipping #ps-inventory .ip-stale-distribution {container:plan-stale / inline-size;}
+@container plan-stale (max-width:660px) {
+  #ps-inventory .ip-stale-age-table .ip-stale-season-value {column-gap:4px;}
+  @media(min-width:601px) {
+    #ps-inventory .ip-stale-age-table :is(.ip-stale-age-columns,.ip-stale-age-row) {
+      grid-template-columns:74px repeat(4,minmax(0,1fr)); column-gap:5px;
+    }
+  }
+}
+@container plan-stale (max-width:560px) {
+  @media(min-width:601px) {
+    #ps-inventory .ip-stale-age-table .ip-stale-season-value {flex-direction:column; row-gap:0;}
+    #ps-inventory .ip-stale-age-table .ip-stale-age-total .ip-stale-season-value {align-items:flex-end;}
+  }
+}
+@media(max-width:700px) {
+  #plan-shipping #ps-inventory .ip-stale-panel>header h3 {font-size:var(--type-card,16px)!important;}
+}
 @media(max-width:970px) {
   #ps-inventory .ps-stale-facet+.ps-stale-facet {border-left:none; padding-left:0; flex-basis:100%}
 }
@@ -20631,8 +20651,6 @@ function installPlanShippingDashboard() {
     let inventoryPeriod = Sk(), stockMeasure = "valueCents";
     let host, snapshots, analysis, plot, observer;
     const staleFilters = { season:"all", chain:"all" };
-    const staleNote = "呆滞库存统计不含库龄为60天的京东现货库存。";
-    const staleTitle = title => `<h3 data-up-basic>${h(title)}<span class="metric-help" data-manual-metric-help data-preserve-terms role="button" tabindex="0" aria-label="查看${h(title)}统计口径" data-metric-rule="${staleNote}"></span></h3>`;
     let staleHistory, staleProducts, staleRanking;
 
     function paintStaleFacets() {
@@ -20681,69 +20699,151 @@ function installPlanShippingDashboard() {
     const invShared = { splitTarget:xe, upIdentity:oe, shiftDate:q, upStockSkus:T$, targetSum:Me, aiFlowDayDiff:qe, upStockCoverageDays:y1, ne:ce, pfIdentity:or, upSellableStock:x1, upStockCoverage:w1, upSkuNetSalesSample:LA, upSummary:re, ipStaleSampleBatches:y7, ipStagnantShare:iU, rpStockNumericCompare:f6, esc:h, fmt:$, ipStaleSeasonRows:gx, ipStaleAxisMaximum:k7 };
     function upStockBalanceFacts(e,t){const n=e.inventoryBalance||{},a=l((M,q)=>Number.isFinite(n[M])?n[M]:q,"read"),s=invShared.splitTarget(t.factory,[20,40,25,15]),r=invShared.upIdentity(e).sourceRow,i=s.reduce((M,q,L)=>M+Math.floor(q*(.72+(r+L)%4*.05)),0),o=a("factoryAvailable",i),c=Math.max(0,t.factory-o),d=a("transit",Math.round(t.undelivered*.4)),u=a("unproducedOrders",a("purchaseOpen",Math.max(0,t.undelivered-d))),{refurbPurchaseUnits:p,refurbDeliveredUnits:m,factoryRefurbGoodUnits:f}=n,g=[p,m,f].every(Number.isFinite),h=g?p-m-f:a("unrefurbishedUnits",a("factoryUnrefurbished",invShared.splitTarget(c,[80,20])[1])),y=l(M=>M*t.financePriceCents,"amount"),A=t.warehouse+o+d,S=a("warehouseValueCents",y(t.warehouse)),k=a("factoryAvailableValueCents",y(o)),w=a("transitValueCents",y(d)),$=a("unproducedValueCents",y(u)),C=g?y(h):a("unrefurbishedValueCents",y(h));return{warehouseValueCents:S,factoryAvailable:o,factoryAvailableValueCents:k,factoryValueCents:a("factoryValueCents",y(t.factory)),transit:d,transitValueCents:w,unproducedOrders:u,unproducedValueCents:$,unrefurbishedUnits:h,unrefurbishedValueCents:C,sellableUnits:A,totalUnits:A+u+h,goodsValueCents:S+k+w+$+C,sellableValueCents:a("sellableValueCents",S+k+w)}};
     function upStockModel(e,t,n=null){const a=e.stock;if(!a)return null;const s=e.stockEnd||t.end,r=invShared.upSummary(e.product,invShared.shiftDate(s,-14),s,"all"),i=[48,29,16,7],o=invShared.splitTarget(a.warehouse,i),c=invShared.splitTarget(a.factory,[20,40,25,15]),d=invShared.splitTarget(a.factoryAvailable,c),u=invShared.splitTarget(a.warehouseValueCents,o),p=invShared.splitTarget(a.transit,invShared.splitTarget(a.undelivered,i)),m=invShared.splitTarget(a.unproducedOrders,i),f=invShared.splitTarget(a.unrefurbishedUnits,c),g=i.map((X,Y)=>o[Y]+d[Y]+p[Y]),h=invShared.upSkuNetSalesSample(r),y=n?n.cost:a.cost,A=n?n.avg:a.avg,S=Number.isFinite(y)?invShared.splitTarget(Math.round(y*100),v1):i.map(()=>null),k=Number.isFinite(A)?invShared.splitTarget(Math.round(A*100),i):i.map(()=>null),w=l((X,Y)=>Number.isFinite(X)?invShared.splitTarget(X,Y):i.map(()=>null),"splitKnown"),$=w(a.factoryAvailableValueCents,d),C=w(a.transitValueCents,p),M=w(a.unproducedValueCents,m),q=w(a.unrefurbishedValueCents,f),P=Number.isFinite(a.warehouseValueCents)&&Number.isFinite(a.factoryAvailableValueCents)&&Number.isFinite(a.transitValueCents)&&a.sellableValueCents===a.warehouseValueCents+a.factoryAvailableValueCents+a.transitValueCents?i.map((X,Y)=>u[Y]+$[Y]+C[Y]):w(a.sellableValueCents,g),E=w(a.staleUnits,o),j=w(a.staleValueCents,u),J=w(a.staleOldestSellableUnits,E.map(X=>X??0)),N=invShared.upStockSkus(e.product).map((X,Y)=>{const it=Math.round(o[Y]*[.72,.65,.81,.58][Y]),Qt=o[Y]-it,Zt=g[Y]+m[Y]+f[Y],vt=h[Y],Pa=vt/15,Fi=[u[Y],$[Y],C[Y],M[Y],q[Y]],Mq=Fi.every(Number.isFinite)?invShared.targetSum(Fi):null;return{...X,totalUnits:Zt,goodsValueCents:Mq,unproducedOrders:m[Y],unrefurbishedUnits:f[Y],unproducedValueCents:M[Y],unrefurbishedValueCents:q[Y],staleUnits:E[Y],staleValueCents:j[Y],staleOldestSellableUnits:J[Y],staleMaxAgeDays:J[Y]>0?a.staleMaxAgeDays:null,sellableUnits:g[Y],sellableCoverage15:invShared.upStockCoverageDays(g[Y],Pa),sellableValueCents:P[Y],transit:p[Y],transitValueCents:C[Y],factoryAvailableValueCents:$[Y],warehouse:o[Y],warehouseClass1:it,warehouseClass2:Qt,warehouseValueCents:u[Y],...invShared.upStockCoverage(o[Y],Zt,Pa),factory:c[Y],factoryAvailable:d[Y],netSales15:vt,dailyNet15:Pa,turn:Number.isFinite(S[Y])&&k[Y]>0?S[Y]/k[Y]:null}}),G=l(X=>N.reduce((Y,it)=>Y+it[X],0),"sum"),ee=invShared.upSellableStock(e.product,a.warehouse,s,G("totalUnits")),se=G("sellableUnits"),Z=invShared.pfIdentity(e.product).attribute,de=invShared.ne.seasons.map(X=>({label:X,units:X===Z?a.sellableUnits:0,valueCents:X===Z?a.sellableValueCents:0}));return{...a,end:s,seasons:de,rows:N,totalUnits:G("totalUnits"),goodsValueCents:N.every(X=>Number.isFinite(X.goodsValueCents))?G("goodsValueCents"):null,warehouse:G("warehouse"),warehouseClass1:G("warehouseClass1"),warehouseClass2:G("warehouseClass2"),warehouseValueCents:G("warehouseValueCents"),sellableUnits:se,sellableValueCents:Number.isFinite(a.sellableValueCents)?G("sellableValueCents"):null,sellableCoverage15:invShared.upStockCoverageDays(se,ee.dailyNet15),transit:G("transit"),factory:G("factory"),factoryAvailable:G("factoryAvailable"),...ee,turn:n?n.turn:Number.isFinite(a.turn)?a.turn:null,delivery:n?.delivery??null,name:e.product.name,refurb:n?.refurb??null,refurbRate:n?.refurbRate??null}};
-    function ipSampleSkuBatches(e,t,n,a){const s=t.map(o=>o.staleUnits),r=t.map(()=>[]);if(!e.staleOldestReceivedDate||!s.every(o=>Number.isSafeInteger(o)&&o>=0))return r;const i=invShared.ipStaleSampleBatches({...e,season:a,staleValueCents:0},n,{date:e.staleOldestReceivedDate,units:e.staleOldestSellableUnits});for(const o of i){const c=t.map(u=>u.staleOldestSellableUnits??0);(o.receivedDate===e.staleOldestReceivedDate&&c.reduce((u,p)=>u+p,0)===o.units?c:invShared.splitTarget(o.units,s)).forEach((u,p)=>{s[p]-=u,u&&r[p].push({receivedDate:o.receivedDate,units:u})})}return r};
-    function ipHighestStaleBand(e,t,n,a){const s=new Map;let r=0,i=null,o=!0;for(const p of e||[]){if(p.units===0)continue;const m=invShared.aiFlowDayDiff(p.receivedDate,t);if(!Number.isSafeInteger(p.units)||p.units<0||!Number.isSafeInteger(m)||m<0){o=!1;continue}r+=p.units,i=i===null?m:Math.max(i,m);const f=ipStaleAgeBand(m);f&&s.set(f.label,(s.get(f.label)||0)+p.units)}const c=Array.isArray(e)&&o&&r===n,d=c?i:Number.isFinite(a)?a:null,u=ipStaleAgeBand(d)?.label??null;return{staleMaxAgeDays:d,staleAgeBand:u,staleAgeBandUnits:c&&u?s.get(u):null}};
-    function ipSkuRankingBands(e,t,n,a,s){const r=s?.batches??e.staleBatches,i=Array.isArray(r)?t.map(o=>r.filter(c=>c.skuId===o.skuId)):ipSampleSkuBatches(e,t,n,a);return t.map((o,c)=>ipHighestStaleBand(o.staleBatches??i[c],n,o.staleUnits,o.staleMaxAgeDays))};
-    function ipStagnantBandOrder(e){return ipStaleAgeBand(e.staleMaxAgeDays)?.min??null};
-    function ipStagnantCompare(e,t){return invShared.rpStockNumericCompare(e,t,[["staleValueCents",-1],[ipStagnantBandOrder,-1],[invShared.ipStagnantShare,-1]])};
-    function ipStagnantRule(){return["入榜条件","• 存在库龄≥"+g7+"天的库存","• "+staleNote,"","排序规则","1. 呆滞货值降序","2. 最高库龄区间从老到新","3. 呆滞库存占比降序"].join(`
+    function ipStagnantCompare(e,t){return invShared.rpStockNumericCompare(e,t,[["staleValueCents",-1],["bandOrder",-1],[invShared.ipStagnantShare,-1]])};
+    function ipStagnantRule(){return["入榜条件","• 存在库龄超过 "+staleAgeLimit+" 天的库存","","排序规则","1. 呆滞货值降序","2. 最高库龄区间从老到新","3. 呆滞库存占比降序"].join(`
     `)};
     function ipStaleStack(e,t,n,a,s){return`<div class="ip-stale-stack" role="group" aria-label="${invShared.esc(s)}">${e.filter(r=>r[t]>0).map(r=>{const i=r[t],o=a>0?i/a*100:0,c=`${s}
     ${r.label}：${ipStaleChartValue(i,t)}
     占本组：${invShared.fmt(o,1)}%`;return`<span class="season-${r.index}" role="img" aria-label="${invShared.esc(c)}" style="width:${n>0?i/n*100:0}%"></span>`}).join("")}</div>`};
-    const ageBands = [60,91,121,151,451].map((min,i,starts) => {
-      const max = (starts[i+1] ?? Infinity)-1;
-      return { min, max, label:Number.isFinite(max) ? min+"–"+max+"天" : min+"天及以上" };
+    // 仅计划管理部的呆滞库存使用这套口径。按各期快照日计龄，保留全部库存作为分母。
+    const staleAgeLimit = 60;
+    const ageBands = [staleAgeLimit + 1, 91, 121, 151, 451].map((min, index, starts) => {
+      const max = (starts[index + 1] ?? Infinity) - 1;
+      return { min, max, label: Number.isFinite(max) ? `${min}–${max}天` : `${min}天及以上` };
     });
-    function ipStaleAgeBand(days,bands=ageBands) {
-      if (Number.isSafeInteger(days)) return bands.find(({min,max}) => days>=min && days<=max);
+    function ipStaleAgeBand(days, bands = ageBands) {
+      return Number.isSafeInteger(days) && days > staleAgeLimit
+        ? bands.find(band => days <= band.max) : undefined;
     }
-    function ipStaleDistribution(e){const a=invShared.ipStaleSeasonRows(),s=ageBands.map(p=>({...p,seasons:invShared.ipStaleSeasonRows(),units:0,valueCents:0})),r={units:0,valueCents:0,seasons:invShared.ipStaleSeasonRows()},i={units:0,valueCents:0,seasons:invShared.ipStaleSeasonRows()};let o=0,c=0,d=0,u=0;for(const p of e?.rows||[]){d+=p.totalUnits,u+=p.totalValueCents,o+=p.staleUnits,c+=p.staleValueCents;const m=a.find(y=>y.label===p.season);m.units+=p.staleUnits,m.valueCents+=p.staleValueCents;let f=0,g=0;for(const y of p.batches){const A=invShared.aiFlowDayDiff(y.receivedDate,e.date),S=ipStaleAgeBand(A,s)||r;S.units+=y.units,S.valueCents+=y.valueCents??0,f+=y.units,g+=y.valueCents??0;const k=S.seasons.find(w=>w.label===p.season);k.units+=y.units,k.valueCents+=y.valueCents??0}i.units+=p.staleUnits-f,i.valueCents+=p.staleValueCents-g;const h=i.seasons.find(y=>y.label===p.season);h.units+=p.staleUnits-f,h.valueCents+=p.staleValueCents-g}return{date:e?.date??null,seasons:a,bands:s,other:r,unknown:i,units:o,valueCents:c,totalUnits:d,totalValueCents:u,knownUnits:o-i.units,knownValueCents:c-i.valueCents}};
+    function planStaleRow(row, date) {
+      const original = row.batches || [];
+      const batches = [];
+      // 部分历史批次未单列货值。先在全部未定价库存中按件分摊剩余金额，再按库龄筛选。
+      let balance = row.staleValueCents, unpriced = row.staleUnits;
+      for (const batch of original) {
+        if (batch.valueCents == null) continue;
+        balance -= batch.valueCents;
+        unpriced -= batch.units;
+      }
+      let staleUnits = 0, staleValueCents = 0;
+      for (const batch of original) {
+        if (!(batch.units > 0)) continue;
+        let valueCents = batch.valueCents;
+        if (valueCents == null) {
+          valueCents = unpriced > 0 ? Math.round(balance * batch.units / unpriced) : 0;
+          unpriced -= batch.units;
+          balance -= valueCents;
+        }
+        const ageDays = qe(batch.receivedDate, date);
+        if (!ipStaleAgeBand(ageDays)) continue;
+        batches.push({ ...batch, ageDays, valueCents });
+        staleUnits += batch.units;
+        staleValueCents += valueCents;
+      }
+      return { ...row, batches, staleUnits, staleValueCents };
+    }
+
+    function ipStaleDistribution(snapshot) {
+      const seasons = invShared.ipStaleSeasonRows();
+      const bands = ageBands.map(band => ({ ...band, seasons:invShared.ipStaleSeasonRows(), units:0, valueCents:0 }));
+      const summary = { date:snapshot?.date, seasons, bands, units:0, valueCents:0, totalUnits:0, totalValueCents:0 };
+      function add(target, batch) {
+        target.units += batch.units;
+        target.valueCents += batch.valueCents;
+      }
+      for (const row of snapshot?.rows ?? []) {
+        summary.totalUnits += row.totalUnits;
+        summary.totalValueCents += row.totalValueCents;
+        const index = seasons.findIndex(season => season.label === row.season);
+        for (const batch of row.batches) {
+          const band = ipStaleAgeBand(batch.ageDays, bands);
+          add(summary, batch);
+          add(seasons[index], batch);
+          add(band, batch);
+          add(band.seasons[index], batch);
+        }
+      }
+      return summary;
+    }
     function ipStaleTrendSvg(e,t,n=360){const a=Math.max(300,Math.round(t)),s=Math.max(360,Math.round(n)),r=68,i=a-43,o=32,c=s-38,d=c-o,u=(i-r)/Math.max(1,e.length),p=e.filter(L=>L.date),m=Math.max(0,...p.flatMap(L=>[L.totalValueCents,L.staleValueCents])),f=usesTenThousandYuan(m/100),g=f?1e6:100,h=m/g,y=invShared.ipStaleAxisMaximum(h),A=invShared.ipStaleAxisMaximum(Math.max(0,...p.map(L=>L.ratio??0))),S=Number.isInteger(A/4)?0:A>=4?1:2,k=l(L=>c-L/g/y*d,"moneyY"),w=l(L=>c-L/A*d,"ratioY");let $=`<svg viewBox="0 0 ${a} ${s}" role="group" aria-label="呆滞货值、总库存货值和呆滞金额占比趋势"><text x="${r}" y="16" class="ip-stale-axis">${f?"万元":"元"}</text><text x="${i}" y="16" text-anchor="end" class="ip-stale-axis">占比</text>`;for(let L=0;L<=4;L++){const P=c-L*d/4;$+=`<path d="M${r} ${P}H${i}" class="ip-stale-grid"/><text x="${r-8}" y="${P+4}" text-anchor="end" class="ip-stale-axis">${invShared.fmt(y*L/4,2)}</text><text x="${i+7}" y="${P+4}" class="ip-stale-axis">${invShared.fmt(A*L/4,S)}%</text>`}let C="",M=!1,q;return e.forEach((L,P)=>{const E=r+u*(P+.5),j=Math.min(18,u*.25),J=u>=48||P%2===0||P===e.length-1;if($+=J?`<text x="${E}" y="${c+22}" text-anchor="middle" class="ip-stale-axis">${invShared.esc(L.label)}</text>`:"",!L.date){M=!1,$+=`<text x="${E}" y="${c-8}" text-anchor="middle" class="ip-stale-missing">—</text>`;return}const N=L.scope==="legacy"?"旧口径":"五项总库存口径",G=`${L.label}
     快照日期：${L.date}（${N}）
     呆滞货值：${formatStockValue(L.staleValueCents,!0)}
     总库存货值：${formatStockValue(L.totalValueCents,!0)}
     呆滞占比：${L.ratio===null?"—":invShared.fmt(L.ratio,1)+"%"}`;$+=`<g class="ip-stale-mark" tabindex="0" role="img" aria-label="${invShared.esc(G)}" data-metric-rule="${invShared.esc(G)}" data-ip-trend-date="${L.date}" data-ip-trend-point="${invShared.esc(JSON.stringify({label:L.label,scopeLabel:N,staleValueCents:L.staleValueCents,totalValueCents:L.totalValueCents,ratio:L.ratio}))}"><rect x="${E-j-1}" y="${k(L.staleValueCents)}" width="${j}" height="${c-k(L.staleValueCents)}" rx="2" fill="#4b88f5"/><rect x="${E+1}" y="${k(L.totalValueCents)}" width="${j}" height="${c-k(L.totalValueCents)}" rx="2" fill="#c8d8f3"/><rect x="${E-u/2+1}" y="${o}" width="${u-2}" height="${d}" fill="transparent"/></g>`,L.ratio!==null?(C+=(M&&q===L.scope?" L":" M")+E+" "+w(L.ratio),M=!0):M=!1,q=L.scope}),$+=`<path d="${C.trim()}" fill="none" stroke="#d39a15" stroke-width="2.5" pointer-events="none"/>`,e.forEach((L,P)=>{if(L.ratio===null)return;const E=r+u*(P+.5),j=w(L.ratio);$+=`<circle cx="${E}" cy="${j}" r="3.5" fill="#fff" stroke="#d39a15" stroke-width="2" pointer-events="none"/>`,(u>=48||P===e.length-1)&&($+=`<text x="${E}" y="${j-11}" text-anchor="middle" class="ip-stale-ratio-label">${invShared.fmt(L.ratio,1)}%</text>`)}),$+"</svg>"};
-    function ipStaleTrendPanel(e){const t=e.trend.filter(a=>a.date).at(-1);return`<article class="ip-stale-panel ip-stale-trend"><header>${staleTitle("呆滞货值占比趋势")}<div data-ps-inventory-period></div></header><div class="ip-stale-trend-stats">${[["呆滞货值",formatStockValue(t?.staleValueCents,!0)],["总库存货值",formatStockValue(t?.totalValueCents,!0)],["呆滞占比",t?.ratio!=null?invShared.fmt(t.ratio,1)+"%":"—"]].map(([a,s])=>`<div><span${a==="呆滞货值"?" data-metric-help-disabled":""}>${a}</span><strong>${s.replace(/(万元|元|%)$/,"<small>$1</small>")}</strong></div>`).join("")}</div><div class="ip-stale-chart-legend"><span data-metric-help-disabled><i style="background:#4b88f5"></i>呆滞货值</span><span><i style="background:#c8d8f3"></i>总库存货值</span><span><i class="is-line"></i>呆滞占比</span></div><div data-ip-stale-trend-plot></div></article>`};
+    function ipStaleTrendPanel(e){const t=e.trend.filter(a=>a.date).at(-1);return`<article class="ip-stale-panel ip-stale-trend"><header><h3 data-up-basic data-metric-help-disabled data-preserve-terms>呆滞货值占比趋势</h3><div data-ps-inventory-period></div></header><div class="ip-stale-trend-stats">${[["呆滞货值",formatStockValue(t?.staleValueCents,!0)],["总库存货值",formatStockValue(t?.totalValueCents,!0)],["呆滞占比",t?.ratio!=null?invShared.fmt(t.ratio,1)+"%":"—"]].map(([a,s])=>`<div><span${a==="呆滞货值"?" data-metric-help-disabled":""}>${a}</span><strong>${s.replace(/(万元|元|%)$/,"<small>$1</small>")}</strong></div>`).join("")}</div><div class="ip-stale-chart-legend"><span data-metric-help-disabled><i style="background:#4b88f5"></i>呆滞货值</span><span><i style="background:#c8d8f3"></i>总库存货值</span><span><i class="is-line"></i>呆滞占比</span></div><div data-ip-stale-trend-plot></div></article>`};
     function ipStaleChartValue(e,t){return t==="units"?invShared.fmt(e)+"件":formatStockValue(e,!0)};
-    function ipStaleDistributionPanel(e){const t=e.distribution,n=stockMeasure,a=n==="units"?"件数":"货值",s=`<div class="ip-stale-metric-switch" role="group" aria-label="分布统计口径">${[["valueCents","货值"],["units","件数"]].map(([f,g])=>`<button type="button" data-ip-stale-metric="${f}" aria-pressed="${n===f}">${g}</button>`).join("")}</div>`,r=t.seasons.map(f=>`<div><span><i class="season-${f.index}"></i>${invShared.esc(f.label)}</span>${ipStaleValueLine(f[n],t[n],n,!0,`${n==="units"?"data-stock-stale-season":"data-stock-stale-season-value"}="${invShared.esc(f.label)}"`)}</div>`).join(""),i=t.bands.map((f,g)=>({...f,key:g}));(t.other.units>0||t.other.valueCents>0)&&i.push({...t.other,label:"不足60天",key:"other"}),(t.unknown.units>0||t.unknown.valueCents>0)&&i.push({...t.unknown,label:"未分档",key:"unknown"});const o=i.map(f=>{const g=f.key==="unknown",h=l((S,k,w=null)=>S>0||g||t.unknown[k]===0||w&&t.seasons.find($=>$.label===w.label)[k]===0,"known"),y=f.seasons.map(S=>`<div role="cell" class="ip-stale-age-cell" data-ip-age-season="${invShared.esc(S.label)}"><span class="ip-stale-cell-season">${invShared.esc(S.label)}</span>${ipStaleValueLine(S[n],t[n],n,h(S[n],n,S),`data-ip-age-metric="${n}"`)}</div>`).join(""),A=ipStaleValueLine(f[n],t[n],n,h(f[n],n));return`<div role="row" class="ip-stale-age-row ${g?"is-unclassified":""}" data-ip-stale-band="${f.key}"><span role="rowheader" class="ip-stale-age-label">${f.label}</span>${y}<div role="cell" class="ip-stale-age-total">${A}</div></div>`}).join(""),c=`<div class="ip-stale-age-columns" role="row"><span role="columnheader">库龄</span>${t.seasons.map(f=>`<span role="columnheader"><i class="season-${f.index}"></i>${invShared.esc(f.label)}</span>`).join("")}<span role="columnheader">合计占比</span></div>`,d=n==="units"?t.totalUnits:t.totalValueCents,u=d>0?invShared.fmt(t[n]/d*100,1):"—",p=`<div><span data-metric-help-disabled>${n==="units"?"呆滞库存":"呆滞货值"}</span><strong data-ip-stale-total="${n}">${ipStaleChartValue(t[n],n).replace(/(万元|元|件)$/,"<small>$1</small>")}</strong></div><div><span>呆滞占比</span><strong data-ip-stale-total-share>${u}${d>0?"<small>%</small>":""}</strong></div>`,m=ipStaleStack(t.seasons,n,t[n],t[n],"季品"+a+"分布");return`<article class="ip-stale-panel ip-stale-distribution"><header>${staleTitle("呆滞库存分布")}${s}</header><div class="ip-stale-distribution-total">${p}</div><div class="ip-stale-season-distribution"><div class="ip-stale-stacks">${m}</div><div class="ip-stale-season-summary">${r}</div></div><div class="ip-stale-age-heading"><h4>库龄分布</h4></div><div class="ip-stale-age-table" role="table" aria-label="库龄季品${a}分布">${c}${o}</div></article>`};
+    function ipStaleDistributionPanel(e){const t=e.distribution,n=stockMeasure,a=n==="units"?"件数":"货值",s=`<div class="ip-stale-metric-switch" role="group" aria-label="分布统计口径">${[["valueCents","货值"],["units","件数"]].map(([f,g])=>`<button type="button" data-ip-stale-metric="${f}" aria-pressed="${n===f}">${g}</button>`).join("")}</div>`,r=t.seasons.map(f=>`<div><span><i class="season-${f.index}"></i>${invShared.esc(f.label)}</span>${ipStaleValueLine(f[n],t[n],n,!0,`${n==="units"?"data-stock-stale-season":"data-stock-stale-season-value"}="${invShared.esc(f.label)}"`)}</div>`).join("");
+      const ageRows = t.bands.map((band, index) => {
+        const cells = band.seasons.map(season => `<div role="cell" class="ip-stale-age-cell" data-ip-age-season="${h(season.label)}">
+          <span class="ip-stale-cell-season">${h(season.label)}</span>${ipStaleValueLine(season[n],t[n],n,true,`data-ip-age-metric="${n}"`)}</div>`).join("");
+        return `<div role="row" class="ip-stale-age-row" data-ip-stale-band="${index}">
+          <span role="rowheader" class="ip-stale-age-label">${band.label}</span>${cells}
+          <div role="cell" class="ip-stale-age-total">${ipStaleValueLine(band[n],t[n],n)}</div></div>`;
+      }).join("");
+      const c=`<div class="ip-stale-age-columns" role="row"><span role="columnheader">库龄</span>${t.seasons.map(f=>`<span role="columnheader"><i class="season-${f.index}"></i>${invShared.esc(f.label)}</span>`).join("")}<span role="columnheader">合计占比</span></div>`,d=n==="units"?t.totalUnits:t.totalValueCents,u=d>0?invShared.fmt(t[n]/d*100,1):"—",p=`<div><span data-metric-help-disabled>${n==="units"?"呆滞库存":"呆滞货值"}</span><strong data-ip-stale-total="${n}">${ipStaleChartValue(t[n],n).replace(/(万元|元|件)$/,"<small>$1</small>")}</strong></div><div><span>呆滞占比</span><strong data-ip-stale-total-share>${u}${d>0?"<small>%</small>":""}</strong></div>`,m=ipStaleStack(t.seasons,n,t[n],t[n],"季品"+a+"分布");return`<article class="ip-stale-panel ip-stale-distribution"><header><h3 data-up-basic data-metric-help-disabled data-preserve-terms>呆滞库存分布</h3>${s}</header><div class="ip-stale-distribution-total">${p}</div><div class="ip-stale-season-distribution"><div class="ip-stale-stacks">${m}</div><div class="ip-stale-season-summary">${r}</div></div><div class="ip-stale-age-heading"><h4>库龄分布</h4></div><div class="ip-stale-age-table" role="table" aria-label="库龄季品${a}分布">${c}${ageRows}</div></article>`};
     function ipStaleValueLine(e,t,n,a=!0,s=""){const r=a&&t>0?invShared.fmt(e/t*100,1)+"%":"";return`<div class="ip-stale-season-value" data-ip-stale-line="${n}"><strong class="ip-stale-share">${r}</strong><span class="ip-stale-amount" ${s}>${a?ipStaleChartValue(e,n):"—"}</span></div>`};
     function usesTenThousandYuan(e){return Math.abs(e)>1e4};
     function yuanAmountParts(e,t=!1){if(!Number.isFinite(e))return["—",""];const n=e/100,a=usesTenThousandYuan(n),s=invShared.fmt(a?n/1e4:n,2);return[t?s:s.replaceAll(",",""),a?"万元":"元"]};
     function formatStockValue(e,t=!1){return yuanAmountParts(e,t).join("")};
 
 
-    function rankedSkus(rows) {
-      const snapshot = zo.find(item => item.source === "snapshot" && item.date === R);
-      const batches = new Map((snapshot?.rows || []).map(item => [item.spuId, item]));
+    // 台账提供 SKU 时直接归属。仅到 SPU 的批次沿用原型的库存权重，分配后总件数和总货值不变。
+    function planSkuBatches(skus, batches) {
+      const result = skus.map(() => []);
+      const indexes = new Map(skus.map((sku, index) => [sku.skuId, index]));
+      const shared = [];
+      for (const batch of batches) {
+        const index = indexes.get(batch.skuId);
+        if (index == null) shared.push(batch);
+        else result[index].push(batch);
+      }
+      const remaining = xe(Me(shared.map(b => b.units)), skus.map(sku => sku.warehouse));
+      for (const batch of shared) {
+        const quantities = xe(batch.units, remaining);
+        const amounts = xe(batch.valueCents, quantities);
+        quantities.forEach((units, i) => {
+          remaining[i] -= units;
+          if (units) result[i].push({ ...batch, units, valueCents:amounts[i] });
+        });
+      }
+      return result;
+    }
+    function planSkuAging(batches) {
+      if (!batches.length) return { staleUnits:0, staleValueCents:0, staleMaxAgeDays:null, bandOrder:null };
+      const staleMaxAgeDays = batches.reduce((max, batch) => Math.max(max, batch.ageDays), 0);
+      const band = ipStaleAgeBand(staleMaxAgeDays);
+      return {
+        staleUnits:Me(batches.map(batch => batch.units)),
+        staleValueCents:Me(batches.map(batch => batch.valueCents)),
+        staleMaxAgeDays, staleAgeBand:band.label, bandOrder:band.min,
+        staleAgeBandUnits:Me(batches.filter(batch => batch.ageDays >= band.min).map(batch => batch.units))
+      };
+    }
+    function planSkuTotals(total, amounts, stale) {
+      const totals = Me(amounts) === total ? amounts : xe(total, amounts);
+      if (totals.every((value, i) => value >= stale[i])) return totals;
+      const rest = xe(total - Me(stale), amounts);
+      return rest.map((value, i) => value + stale[i]);
+    }
+    function rankedSkus(rows, snapshot) {
+      const ledger = new Map(snapshot.rows.map(row => [row.spuId, row]));
       return rows.flatMap((raw, index) => {
-        const saved = batches.get(raw.spuId);
-        const batchRow = saved || { ...raw, batches:raw.staleBatches || [] };
-        const net = ipStaleNetRow(batchRow,R);
-        const adjusted = net !== batchRow;
-        const stock = adjusted ? { ...raw, staleUnits:net.staleUnits, staleValueCents:net.staleValueCents, staleBatches:net.batches } : raw;
-        const product = We(oe(stock)), meta = or(stock);
-        const { rows: skus } = upStockModel({ product, stock, stockEnd: R }, { end: R });
-        const ledger = adjusted ? net : saved;
-        if (ledger?.batches?.length && ledger.batches.every(batch => batch.skuId) &&
-            Me(ledger.batches.map(batch => batch.units)) === stock.staleUnits &&
-            ledger.batches.every(batch => skus.some(sku => sku.skuId === batch.skuId))) {
-          for (const sku of skus) {
-            const lines = ledger.batches.filter(batch => batch.skuId === sku.skuId);
-            sku.staleUnits = Me(lines.map(batch => batch.units));
-            if (ledger.batches.every(batch => Number.isFinite(batch.valueCents))) {
-              sku.staleValueCents = Me(lines.map(batch => batch.valueCents));
-            }
-          }
-        }
-        const ages = ipSkuRankingBands(stock, skus, R, meta.attribute, ledger);
-        return skus.map((sku, i) => ({ ...stock, ...sku, ...ages[i],
-          id: 1000 + index * 100 + i, ledgerId: stock.id, skuCode: sku.skuCode || sku.code || sku.skuId,
-          brand: meta.brand, brandIndex: stock.brand, attribute: sku.attribute || meta.attribute,
-          metricPlatform: "all", snapshotDate: R, clearance: sku.clearance ?? meta.clearance,
-          state: sku.salesState || sku.state || product.state, productState: product.state, productClearance: meta.clearance,
-          bandOrder: ipStagnantBandOrder(ages[i]) }));
-      }).filter(nU).sort(ipStagnantCompare);
+        const current = ledger.get(raw.spuId);
+        if (!current?.staleUnits) return [];
+        const product = We(oe(raw)), meta = or(raw);
+        const { rows:skus } = upStockModel({ product, stock:raw, stockEnd:snapshot.date }, { end:snapshot.date });
+        const batches = planSkuBatches(skus, current.batches);
+        const ages = batches.map(planSkuAging);
+        const units = planSkuTotals(current.totalUnits, skus.map(sku=>sku.totalUnits), ages.map(a=>a.staleUnits));
+        const values = planSkuTotals(current.totalValueCents, skus.map(sku=>sku.goodsValueCents), ages.map(a=>a.staleValueCents));
+        return skus.map((sku, i) => ({ ...raw, ...sku, ...ages[i], totalUnits:units[i], goodsValueCents:values[i],
+          staleBatches:batches[i], season:current.season, chain:current.chain ?? raw.chain,
+          id:1000 + index * 100 + i, ledgerId:raw.id, skuCode:sku.skuCode || sku.code || sku.skuId,
+          brand:meta.brand, brandIndex:raw.brand, attribute:current.season,
+          metricPlatform:"all", snapshotDate:snapshot.date, clearance:sku.clearance ?? meta.clearance,
+          state:sku.salesState || sku.state || product.state, productState:product.state, productClearance:meta.clearance
+        }));
+      }).filter(row => row.staleUnits > 0 && row.bandOrder != null).sort(ipStagnantCompare);
     }
     function historyFor(rows) {
       const history = zo.filter(entry => entry.source === "snapshot" && entry.date <= R);
@@ -20810,8 +20910,8 @@ function installPlanShippingDashboard() {
       staleProducts = new Map(source.map(row => [row.spuId,
         { chain:planProductCategory(row), season:or(row).attribute }]));
       staleHistory = historyFor(source).map(entry => ({ ...entry,
-        rows:entry.rows.map(row => ipStaleNetRow(row, entry.date)) }));
-      staleRanking = rankedSkus(source);
+        rows:entry.rows.map(row => planStaleRow(row, entry.date)) }));
+      staleRanking = rankedSkus(source, staleHistory.at(-1));
       board.querySelector("#ps-stagnant-help").dataset.metricRule = ipStagnantRule();
       paintStaleScope();
     };
@@ -20824,7 +20924,8 @@ function installPlanShippingDashboard() {
   function planStagnantMetrics(row) {
     const metrics = new Map(lU(row).map((metric) => [metric.key, metric]));
     const stockValue = (cents) => Number.isFinite(cents) ? $(cents / 1e6, 2) + "万元" : "—";
-    metrics.get("staleValue").value = stockValue(row.staleValueCents);
+    metrics.get("staleValue").value = row.staleValueCents <= 1e6
+      ? $(row.staleValueCents / 100, 2) + "元" : stockValue(row.staleValueCents);
     const age = metrics.get("age");
     age.value = row.staleAgeBand || "—";
     age.target = Number.isFinite(row.staleAgeBandUnits) ? "库存 " + aa(row.staleAgeBandUnits) : "";
