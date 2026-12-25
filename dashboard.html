@@ -20706,8 +20706,8 @@ function installPlanShippingDashboard() {
     ${r.label}：${ipStaleChartValue(i,t)}
     占本组：${invShared.fmt(o,1)}%`;return`<span class="season-${r.index}" role="img" aria-label="${invShared.esc(c)}" style="width:${n>0?i/n*100:0}%"></span>`}).join("")}</div>`};
     // 仅计划管理部的呆滞库存使用这套口径。按各期快照日计龄，保留全部库存作为分母。
-    const staleAgeLimit = 60;
-    const ageBands = [staleAgeLimit + 1, 91, 121, 151, 361].map((min, index, starts) => {
+    const staleAgeLimit = 90;
+    const ageBands = [staleAgeLimit + 1, 121, 151, 361].map((min, index, starts) => {
       const max = (starts[index + 1] ?? Infinity) - 1;
       return { min, max, label: Number.isFinite(max) ? `${min}–${max}天` : `${min}天及以上` };
     });
