@@ -2651,8 +2651,6 @@ html[data-dashboard-boot="error"] .boot-mark i{animation:none;background:#91a5c4
   #savings-target-page .st-goal-matrix[data-mode="month"] {min-width:1388px;}
   #savings-target-page .lt-target-autosave [role="status"] {color:var(--blue);}
   #pb-management .pm-metric-column > [data-pm-group=savings] {flex-grow:0;}
-  #pb-management [data-pm-group=savings] .pm-activity-actual.is-met {color:var(--pm-green);}
-  #pb-management [data-pm-group=savings] .pm-activity-actual.is-below {color:var(--pm-red);}
   :is(#selection-target-import-review,#supplier-target-import-review).cec-dialog {
     width:min(1320px, calc(100vw - 32px)) !important; max-width:1320px !important;
   }
@@ -5381,6 +5379,10 @@ const pmActivityDefinitions = {
 };
 // 大盘、目标配置与目标模板共用指标；旧核心供应商目标仅保留历史存储，不转入新增储备。
 const primarySupplierTargetMetrics = pmActivityDefinitions.supplier;
+// 关键指标大盘及明细使用短名称，保留目标配置和导入模板的原字段名。
+const pmSupplierDisplayMetrics = primarySupplierTargetMetrics.map(metric => ({
+  ...metric, label:metric.label.replace(/^(?:新增|新)/, "")
+}));
 const selectionTargetMetrics = new Map(pmActivityDefinitions.selection.map(({stage,key,label})=>[String(stage ?? key),label]));
 const pmSupplierGlyphs = {
   registered: '<circle cx="9" cy="7.5" r="4"/><path d="M2.5 21v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2M18.5 6v7M15 9.5h7"/>',
@@ -5672,7 +5674,7 @@ function pmActivityData(scope, projectBuyers) {
       targets: metrics.map(metric => person.targets[metric.key] ?? null)
     }));
     const sumActual = i => summaries.reduce((total, person) => person.counts[i] == null ? total : (total ?? 0) + person.counts[i], null);
-    groups[key] = { metrics, people: summaries, totals: metrics.map((metric,i) => importedTotals[metric.key] ?? sumActual(i)),
+    groups[key] = { metrics: key === "supplier" ? pmSupplierDisplayMetrics : metrics, people: summaries, totals: metrics.map((metric,i) => importedTotals[metric.key] ?? sumActual(i)),
       targets: metrics.map(metric => deptGoals[metric.key] ?? null) };
   }
   return { groups, people };
@@ -5850,7 +5852,7 @@ function openPmSelectionDetails(trigger, period) {
 function openPmSupplierDetails(trigger, initialPeriod, periodYears) {
   const scope = JSON.parse(trigger.closest("[data-pm-scope]").dataset.pmScope);
   const owner = trigger.closest("[data-pm-person]")?.dataset.pmPerson;
-  const metrics = pmActivityDefinitions.supplier;
+  const metrics = pmSupplierDisplayMetrics;
   const dateLabels = { registered:"注册日期", reserved:"意向储备日期", newReserved:"首次储备日期", admitted:"准入日期", visit:"统计月份" };
   const sorts = new Map(metrics.map(({key}) => [key,{key:"date",direction:"desc"}]));
   const code = row => {
@@ -5897,7 +5899,7 @@ function openPmSupplierDetails(trigger, initialPeriod, periodYears) {
       bar.innerHTML = `${matched == null ? "" : `<span>搜索结果 <b>${$(matched)}</b> 家</span>`}
         ${showUnassigned ? `<small>其中 ${$(unassigned)} 家仅计入部门</small>` : ""}`;
       const date = dateLabels[key] || "合作日期";
-      const headings = visit ? [date,"责任采购","链群","新拜访/来访数量（家）"] :
+      const headings = visit ? [date,"责任采购","链群","拜访/来访数量（家）"] :
         ["供应商名称","责任采购","链群","产品类目",date];
       const cells = rows.map(row => {
         const buyerCell = `<td>${h(row.buyer || "—")}${row.owner ? "" : "<small>仅计入部门</small>"}</td>`;
@@ -6082,61 +6084,177 @@ function savedSavingsTotal(values, first, last, buyers) {
   return total;
 }
 
-// 降本实际按财务台账统计。部门总额已经包含明细，不能再累加个人金额。
+// 部门全量取财务台账。SPU、项目类型及人员归属仅来自采购部的产品明细。
+function pmSavingsSource(period) {
+  const {first,last,cutoff} = Wz(period,period.mode);
+  const groups = Zh(gi.filter(metric => metric.department === "purchase"));
+  const metrics = [{id:"total",name:"总降本",metrics:groups.flatMap(group => group.metrics)}, ...groups];
+  const categoryById = new Map(groups.flatMap(group => group.metrics.map(item => [item.id,group.id])));
+  const chains = window.__PB_MANAGEMENT_RUNTIME__.personnel.buyerChains();
+  const buyers = new Set(procurementMetricPeople.map(person => person.name));
+  const records = [];
+  const inRange = month => month >= first && month <= last && month <= cutoff.slice(0,7);
+  function add(product, buyer, month, category, cents) {
+    const names = bw(buyer);
+    const owner = names.length === 1 && buyers.has(names[0]) ? names[0] : "";
+    const origin = quoteProductTypes.get(product.developmentType) || "";
+    records.push({product, buyer:owner || buyer || "未分配", owner, month, category, cents, origin});
+  }
+  const purchase = _ee.find(sheet => sheet.name === "采购部");
+  for (const item of na.details || []) {
+    if (item.sheet !== purchase.name || !inRange(item.month) || !Number.isSafeInteger(item.amountCents)) continue;
+    const field = name => String(item.values?.[purchase.headers.indexOf(name)] ?? "").trim();
+    const product = resolveProcurementSpu({spuId:item.productId,spuCode:field("SPU码"),name:field("产品名称（SPU）")});
+    if (!product) continue;
+    const category = categoryById.get(item.itemId);
+    if (category) add(product,field("采购人员"),item.month,category,item.amountCents);
+  }
+  const ledger = new Map();
+  for (const {id,metrics:items} of metrics) {
+    ledger.set(id,eb(items,period,period.mode,false).actual);
+  }
+  function scoped({chain,buyer,origin}) {
+    return records.filter(row => (!buyer || row.owner === buyer) && (!origin || row.origin === origin) &&
+      (!chain || chain === "all" || chains.get(row.owner)?.includes(chain)));
+  }
+  function summary(rows, key, useLedger) {
+    const matching = key === "total" ? rows : rows.filter(row => row.category === key);
+    const count = new Set(matching.map(row => row.product.spuId)).size;
+    const amount = matching.reduce((sum,row) => sum + row.cents,0);
+    const actual = (useLedger ? ledger.get(key) : null) ?? (matching.length ? amount : null);
+    return {count,amount,actual,matching,unlinked:(actual ?? 0)-amount};
+  }
+  return {first,last,records,chains,buyers,metrics,scoped,summary};
+}
+
 function pmSavingsGroup(scope, links) {
   const mode = scope.granularity;
   const period = {mode,year:scope.year,value:scope[mode] ?? 1};
-  const {first,last,cutoff} = Wz(period,mode);
-  const chains = window.__PB_MANAGEMENT_RUNTIME__.personnel.buyerChains();
-  const buyers = new Set(procurementMetricPeople.map(person=>person.name));
-  const actuals = new Map();
-  const purchase = _ee.find(sheet => sheet.name === "采购部");
-  const buyerColumn = purchase.headers.indexOf("采购人员");
-  for (const item of na.details || []) {
-    if (item.sheet !== purchase.name || item.month < first || item.month > last ||
-        item.month > cutoff.slice(0,7) || !Number.isSafeInteger(item.amountCents)) continue;
-    const owners = bw(item.values?.[buyerColumn]);
-    if (owners.length !== 1 || !buyers.has(owners[0])) continue;
-    const buyer = owners[0];
-    actuals.set(buyer,(actuals.get(buyer) ?? 0) + item.amountCents);
-  }
+  const {first,last,records,chains,buyers,metrics,scoped,summary} = pmSavingsSource(period);
+  const owners = new Set(records.map(row => row.owner));
   let values = {};
   try { values = savingsTargetSnapshot().values; } catch { K("降本目标读取失败，请刷新重试"); }
   const targets = new Map();
-  let chainActual = null, target = null;
+  let target = null;
   for (const buyer of buyers) {
     const amount = savedSavingsTotal(values,first,last,new Set([buyer]));
     const tags = chains.get(buyer) || [];
-    if (amount != null || actuals.has(buyer)) {
-      for (const tag of tags) links.get(buyer)?.add(tag);
-    }
-    if (scope.chain !== "all" && !tags.includes(scope.chain)) {
-      actuals.delete(buyer);
-      continue;
-    }
-    if (actuals.has(buyer)) chainActual = (chainActual ?? 0) + actuals.get(buyer);
+    if (amount != null || owners.has(buyer)) for (const tag of tags) links.get(buyer)?.add(tag);
+    if (scope.chain !== "all" && !tags.includes(scope.chain)) continue;
     if (amount != null) {
       targets.set(buyer,amount);
       target = (target ?? 0) + amount;
     }
   }
-  const departmentActual = scope.chain === "all"
-    ? eb(gi.filter(item=>item.department==="purchase"),period,mode,false).actual : chainActual;
   return name => {
-    const actual = name === null ? departmentActual : actuals.get(name);
+    const rows = scoped({chain:scope.chain,buyer:name});
+    const useLedger = name === null && scope.chain === "all";
     const goal = name === null ? target : targets.get(name);
-    const color = actual == null || goal == null ? "" : actual < goal ? " is-below" : " is-met";
-    const description = "实际 " + savingsMoney(actual) + " 元，目标 " + savingsMoney(goal) + " 元";
+    // 只有总计含未归类的台账金额，项目类型列只取有产品档案的明细。
+    const columns = ["自研","自选",""].map(origin => ({
+      origin, entries:origin ? rows.filter(row => row.origin === origin) : rows
+    }));
+    const lines = metrics.map(({id,name:label}) => ({
+      id, label, amounts:columns.map(({origin,entries}) => summary(entries,id,useLedger && !origin).actual ?? 0)
+    }));
+    const total = lines[0].amounts[2];
+    const gap = goal == null ? null : total - goal;
+    const tone = gap == null || gap === 0 ? "" : gap < 0 ? " is-below" : " is-met";
+    function renderRow({id,label,amounts}) {
+      return `<div role="row" data-pm-saving-row="${id}">
+        <span role="rowheader">${h(label)}</span>
+        ${columns.map(({origin},index) => `<span role="cell">
+          <button type="button" data-pm-saving-details="${id}" data-saving-type="${origin}"
+            aria-label="查看${h(label)}${origin || "总计"}明细，${savingsMoney(amounts[index])} 元">${savingsMoney(amounts[index])}</button>
+        </span>`).join("")}
+      </div>`;
+    }
     return `<section class="pm-combined-group pm-activity" data-pm-group="savings" aria-label="降本增效">
       <div class="pm-combined-title"><h4>${pmGroupIcon("savings")}降本增效<button type="button" class="metric-help" data-manual-metric-help data-preserve-terms aria-label="查看降本增效统计口径" data-metric-rule="降本增效统计口径" data-pm-activity-rules="savings"></button></h4>
-        <span class="pm-project-key">实际 / 目标（元）</span></div>
-      <dl class="pm-activity-column" data-metric-help-disabled>
-        <div data-pm-indicator="savings"><dt>降本金额</dt>
-          <dd class="pm-selection-pair" title="${description}" aria-label="${description}"><b class="pm-activity-actual${color}">${savingsMoney(actual)}</b><i>/</i><span>${savingsMoney(goal)}</span></dd>
-        </div>
-      </dl>
+        <span class="pm-project-key">金额（元）</span>
+      </div>
+      <div class="pm-saving-overview" data-metric-help-disabled data-preserve-terms>
+        <strong>总降本额</strong>
+        <span>实际<b data-saving-actual>${savingsMoney(total)}</b></span>
+        <span>目标<b data-saving-goal>${goal == null ? "—" : savingsMoney(goal)}</b></span>
+        <span>差额<b data-saving-gap class="${tone.trim()}">${gap == null ? "—" : (gap > 0 ? "+" : "") + savingsMoney(gap)}</b></span>
+      </div>
+      <div class="pm-saving-list" role="table" aria-label="降本增效统计" data-metric-help-disabled data-preserve-terms>
+        <div role="row"><span role="columnheader">降本类型</span><span role="columnheader">自研</span><span role="columnheader">自选</span><span role="columnheader">总计</span></div>
+        ${lines.slice(1).map(renderRow).join("")}
+        ${renderRow(lines[0])}
+      </div>
     </section>`;
   };
+}
+
+function pmSavingsProductCell({product,origin,month}) {
+  const {start,cutoff} = T({mode:"month",year:Number(month.slice(0,4)),value:Number(month.slice(5))});
+  const channel = start <= cutoff && pbMainSalesChannel(ne.map(platform => re(product,start,cutoff,platform)))?.platform;
+  const mark = channel ? `<span class="nsp-primary-channel" data-nsp-primary-channel="${h(channel)}" title="主销渠道 · ${h(channel)}">${Bs(channel)}</span>` : "";
+  return `<div class="pm-saving-spu" data-preserve-terms>
+    <div class="pm-saving-picture">${oC(product)}</div>
+    <div><div class="pm-saving-name">${h(product.name)}${mark}${procurementProjectTypeTag(origin)}</div>
+      <small>SPU码：${h(product.spuCode)}</small></div>
+  </div>`;
+}
+
+function openPmSavingsDetails(trigger, initialPeriod, periodYears) {
+  const scope = JSON.parse(trigger.closest("[data-pm-scope]").dataset.pmScope);
+  const owner = trigger.closest("[data-pm-person]")?.dataset.pmPerson;
+  const origin = trigger.dataset.savingType || "";
+  const sort = {key:"cents",direction:"desc"};
+  let source = pmSavingsSource(initialPeriod);
+  let summary;
+  const tabs = source.metrics.map(({id,name}) => ({key:id,label:name}));
+  const labels = new Map(tabs.map(tab => [tab.key,tab.label]));
+  trigger.focus({preventScroll:true});
+  openProcurementMetricDetails({
+    title:"降本增效 · SPU 明细",
+    tabs,initialTab:trigger.dataset.pmSavingDetails,initialPeriod,periodYears,
+    pageKey:"pb-savings-detail",includePlannedDates:true,
+    searchLabel:"搜索 SPU 名称 / 编码 / 采购人员",
+    filters:[
+      {key:"origin",label:"项目类型",values:["自研","自选"],value:origin},
+      {key:"buyer",label:"采购人员",values:[...source.buyers],value:owner || ""},
+      {key:"chain",label:"链群",values:ce.chains,value:scope.chain === "all" ? "" : scope.chain}
+    ],
+    getRows(key,query,filters,period) {
+      const {first,last} = Wz(period,period.mode);
+      if (source.first !== first || source.last !== last) source = pmSavingsSource(period);
+      const rows = source.scoped(filters).filter(({product,buyer}) => !query ||
+        [product.name,product.spuCode,buyer].some(value => value?.toLocaleLowerCase("zh-CN").includes(query)));
+      summary = source.summary(rows,key,!query && !filters.chain && !filters.buyer && !filters.origin);
+      const monthly = new Map();
+      for (const row of summary.matching) {
+        const id = JSON.stringify([row.product.spuId,row.buyer,row.month]);
+        if (!monthly.has(id)) monthly.set(id,{...row,cents:0,types:new Set()});
+        const entry = monthly.get(id);
+        entry.cents += row.cents;
+        entry.types.add(labels.get(row.category));
+      }
+      return _r([...monthly.values()],sort,(row,field) => field === "month" ? Number(row.month.replace("-","")) : row.cents);
+    },
+    renderTable(wrap,key,rows,refresh) {
+      let bar = wrap.parentElement.querySelector(".pm-supplier-breakdown");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.className = "pm-supplier-breakdown";
+        bar.setAttribute("aria-live","polite");
+        wrap.before(bar);
+      }
+      bar.innerHTML = `<span>去重 SPU <b>${$(summary.count)}</b> 个</span><span>明细合计 <b>${savingsMoney(summary.amount)}</b> 元</span>
+        <small>${summary.unlinked ? "另有 " + savingsMoney(summary.unlinked) + " 元无 SPU 明细" : "同一 SPU 按采购人员、月份汇总"}</small>`;
+      const cells = rows.map(row => `<tr>
+        <td>${pmSavingsProductCell(row)}</td><td>${h(row.buyer)}${!row.owner ? "<small>仅计入部门</small>" : ""}</td>
+        <td>${h(row.month)}</td><td>${h([...row.types].join("、"))}</td><td>${$(row.cents/100,2)}</td>
+      </tr>`).join("");
+      wrap.innerHTML = By("<tr><th>SPU信息</th><th>采购人员</th><th>月份</th><th>降本类型</th><th>总降本额（元）</th></tr>",
+        cells || '<tr><td colspan="5" class="empty">当前范围暂无 SPU 降本明细</td></tr>',"pm-savings-details");
+      mountDrawerNumericHeaders(wrap.querySelector("table"),[[2,"month"],[4,"cents"]],sort,
+        () => { refresh(); return wrap.querySelector("table"); });
+    }
+  });
 }
 
 const procurementGroupIcons = {
@@ -9050,27 +9168,24 @@ if (e.hasAttribute("data-scp-partner-help")) {
 }
 if (e.hasAttribute("data-scp-material-summary-help")) {
   const body = s1(se, t);
-  Nt(body, "p", "「供应商家数」与「物料金额」可分别导入。上方五项取自「供应商家数」。", "metric-rule-note");
+  Nt(body, "p", "上方五项按家数月报统计，合作金额与降本跟随所选月、季、年。", "metric-rule-note");
   Ej(body, [
     { title: "总准入、总合作", description: "各取所选期末之前最近一次填报的累计家数。" },
     { title: "新准入、新合作、已淘汰", description: "填写当月家数。季度和年度只汇总所选周期内已导入的月份。" },
-    { title: "集采供应商、核心件准入供应商", description: "两类供应商分别统计。累计值不随时间筛选变化，本期取所选月、季或年的数据。" }
+    { title: "合作供应商降本统计", description: "累计值不随筛选变化。本期按所选月份、季度或年份统计集采、核心件和其他供应商。" }
   ]);
   return;
 }
 if (e.hasAttribute("data-scp-money-help")) {
   const body = s1(se,t);
-  Nt(body, "p", "累计数据截至今天，本期数据随月、季、年切换。", "metric-rule-note");
+  const overall = e.dataset.scpMoneyHelp === "total";
+  const other = e.dataset.scpMoneyHelp === "other";
+  Nt(body, "p", "累计数据截至今天。本期按所选月、季或年统计，季度汇总该季度内已填报的月份。", "metric-rule-note");
   Ej(body, [
-    { title:"供应商家数", description:"同一类型按供应商编号去重。同一供应商涉及多种物料时，各物料分别统计，类型内只计一家。" },
-    { title:"累计金额", description:"分别汇总各类供应商的全部月报。切换周期时，总家数、总集采或准入金额、总降本金额保持不变。" },
-    ...(e.dataset.scpMoneyHelp==="admission" ? [
-      { title:"降本实际值", description:"汇总所选周期内各物料的实际降本金额。季度、年度按已填报的月份加总。" }
-    ] : [
-      { title:"降本实际值与目标值", description:"分别取对应供应商模板中各物料的月度实际降本金额和降本目标，季度、年度按所选周期内已填报的月份加总。" },
-      { title:"降本差额", description:"实际值减目标值。正数表示超额，负数表示未达标。实际或目标缺报时，对应差额显示为 —。填 0 参与计算。" }
-    ]),
-    { title:"数据来源", description:"首次导入物料数据前展示内置月报，导入后只统计已填报的数据。悬停金额可查看元值。" }
+    { title:"供应商家数", description: overall ? "按供应商编号跨月、跨类型、跨物料去重。同一家供应商可在不同类型中出现，统计合作供应商总数时只计一次。" : other ? "按其他供应商填报的供应商编号去重。" : "按供应商编号去重。同一供应商涉及多种物料时，各物料分别统计，类型内只计一家。" },
+    { title:"合作金额与降本实际值", description: overall ? "汇总集采、核心件和其他供应商的已填报实际金额。其他供应商单独填报，不含历史物料「其他」。" : other ? "其他供应商按月或按年填报实际金额，不拆分物料，不含历史物料「其他」。" : "统计电机、电池、电源线、线路板、塑料件和包装六类物料的实际金额。" },
+    ...(overall ? [{ title:"降本目标与差额", description:"月度目标按月填报，季度加总当季已填目标。年度优先取年目标，未填时汇总月目标。差额为本期实际值减去目标值，达成率为实际值除以目标值。缺少任一项不计算差额，目标为零或数据不全时不显示达成率。" }] : []),
+    { title:"数据来源", description:"月、季只统计月报。年度及累计优先使用年报，年报未填的字段汇总同年月报。没有对应数据时显示 —。未导入合作统计时使用示例数据，悬停金额可查看元值。" }
   ]);
   return;
 }
@@ -9098,8 +9213,9 @@ if (e.hasAttribute("data-pm-launch-rules")) {
 }
   if (e.dataset.pmActivityRules === "savings") {
     Ej(s1(se, t), [
-      { title:"实际金额", description:"取降本增效台账中采购部的总降本额。按月份和采购人员汇总，无法归属到具体人员的金额只计入部门全部链群。" },
-      { title:"目标金额", description:"取「系统管理 → 采购部目标 → 降本增效」中的个人月目标，按所选月份、季度或年度合计。缺少实际金额或目标时，对应位置显示 0。" },
+      { title:"降本金额", description:"总降本含产品、包装、物流降本及罚款、风控收入。部门全部链群取采购部财务台账，无法归属人员的金额仅计入部门全部链群。" },
+      { title:"项目类型", description:"自研、自选按产品档案归类，未归类的金额只计入总计。点击表中金额，可查看对应的 SPU、采购人员和月份明细。" },
+      { title:"总降本额", description:"实际为当前范围的总降本额。目标汇总所选周期内的个人月目标，不按项目类型拆分。差额为实际减去目标，未配置目标时，目标和差额显示 —。" },
       { title:"链群归属", description:"按系统配置的人员链群关系统计。关联多个链群时，各链群均显示该人员的金额，部门合计只计一次。" }
     ]);
     return;
@@ -9122,12 +9238,12 @@ if (e.dataset.pmActivityRules === "selection") {
 }
 if (e.dataset.pmActivityRules === "supplier") {
   Ej(s1(se, t), [
-    { title: "新注册、新合作与拜访", description: "各项仅统计一级供应商。新注册、新合作按发生日期统计，按供应商编号去重。新拜访/来访取一级供应商月度导入数据。" },
+    { title: "注册、合作与拜访", description: "各项仅统计一级供应商。注册、合作按发生日期统计，按供应商编号去重。拜访/来访取一级供应商月度导入数据。" },
     { title: "意向储备与准入储备", description: "按供应商在所选周期末所处的阶段分别统计。" },
-    { title: "新增战略合作与生态链供应商", description: "取「系统管理 → 供应商导入」中的一级战略合作和生态链供应商名单。按合作日期归入所选周期，每类按供应商编号去重。" },
-    { title: "新增百家储备供应商数量", description: "按一级供应商首次储备日期计入所选周期，每家只计一次。后续准入、合作或淘汰不影响首次储备数量。" },
-    { title: "链群与人员归属", description: "新增百家储备按储备类目筛选链群，归属台账中的责任采购。战略合作和生态链供应商按合作产品类目筛选，归属导入的责任采购。未匹配或无法唯一归属的供应商仅计入部门。" },
-    activityTargetRule("供应商目标 → 一级供应商", "未配置目标时，新增百家储备的部门整体目标按每月 1 家展示，其他未配置目标显示 0。")
+    { title: "战略合作与生态链供应商", description: "取「系统管理 → 供应商导入」中的一级战略合作和生态链供应商名单。按合作日期归入所选周期，每类按供应商编号去重。" },
+    { title: "百家储备供应商数量", description: "按一级供应商首次储备日期计入所选周期，每家只计一次。后续准入、合作或淘汰不影响首次储备数量。" },
+    { title: "链群与人员归属", description: "百家储备按储备类目筛选链群，归属台账中的责任采购。战略合作和生态链供应商按合作产品类目筛选，归属导入的责任采购。未匹配或无法唯一归属的供应商仅计入部门。" },
+    activityTargetRule("供应商目标 → 一级供应商", "未配置目标时，百家储备的部门整体目标按每月 1 家展示，其他未配置目标显示 0。")
   ]);
   return;
 }
@@ -12126,7 +12242,7 @@ function stageSupplierTargets(update) {
   update(next);
   return {ok:true, changed:true, next};
 }
-function XZ({year:e,type:t,key:a},r){if(!Wh.includes(e))return{ok:!1,error:"请选择有效年度"};if(t==="materialRoot")return saveMaterialRootGoal(e,a,r);if(t==="tierGoal")return saveSupplierGoal(e,a,r);if(t==="standards"){if(!Object.hasOwn(gS,a))return{ok:!1,error:"目标字段无效"};if(!bc(r)||r===0)return{ok:!1,error:"目标须为1至99,999的整数"}}else if(t==="resource"){if(!bc(r))return{ok:!1,error:"年度合作目标须为0至99,999的整数"}}else return{ok:!1,error:"目标字段无效"};return(t==="standards"?ui(e)[a]:Om(e).resourceAnnual)===r?{ok:!0,changed:!1}:stageSupplierTargets(i=>{var s;(s=i.years)[e]||(s[e]=fS()),t==="standards"?i.years[e].standards[a]=r:i.years[e].resourceAnnual=r})}l(XZ,"stSetValue");const En={year:+Mt().slice(0,4),tier:"machine",error:""};window.supplierTargetsAudit=()=>({year:En.year,store:Qh(xc),values:Qh(Om(En.year)),brands:es.map(([e])=>e)});const bS=l(()=>Sa,"stMaterialCategories"),Jh=l(e=>ui(e).materialAdmitted,"stMaterialAnnualTarget"),qz=l(()=>({year:+R.slice(0,4),mode:"year",value:1}),"scpPeriodDefault"),xS=new WeakMap;function yS(e,t,a){t==="mode"?(e.mode==="quarter"&&xS.set(e,e.value),e.mode=a,e.value=a==="quarter"?xS.get(e)||Math.ceil(+R.slice(5,7)/3):1):t==="year"?e.year=+a:t==="quarter"&&(e.value=+a,xS.set(e,e.value))}l(yS,"scpUpdatePeriod");function an(e){const t={projects:["admitted","asc"],categories:["newAdmitted","asc"],materials:["",""],materialSummary:["",""],categoryList:["admitted","asc"]},[a,r]=t[e];return{key:a,direction:r}}l(an,"scpDefaultSort");const Te={projectChain:"all",projectType:"all",projectQuery:"",categoryChain:"all",categoryIds:new Set(),get categoryPeriod(){return {year:supplierTierPeriod.year,mode:"year",value:1}},materialPeriod:qz(),sorts:Object.fromEntries(["projects","categories","materialSummary"].map(e=>[e,an(e)]))};function mi(e){const t=T(e);return{...t,future:t.start>R}}l(mi,"scpRange");function coe(e,t){return e.reserved<=t&&(!e.disabled||e.disabled>t)}l(coe,"scpActive");function ZZ(e){return e.kind==="resource"?ts.filter(t=>t.kinds.includes("machine")).map(t=>({...t,supplierId:t.id})):e.kind==="project"?Kh().find(t=>String(t.project.id)===String(e.id))?.links||[]:hc.filter(t=>t.kind===e.kind&&(!e.categoryId||t.categoryId===e.categoryId)&&(!e.category||t.category===e.category)&&(!e.group||t.group===e.group)&&(!e.brand||$z(e.brand).includes(t.brand)||t.brand===e.brand)&&(!e.material||t.material===e.material))}l(ZZ,"scpScopeRows");function Yh(e,t,a,r=a.cutoff){if(a.future)return[];const n={reserved:"reserved",newReserved:"reserved",admitted:"admitted",newAdmitted:"admitted",cooperated:"cooperation",newCooperation:"cooperation"}[t],i=new Map;for(const s of ZZ(e)){const o=Lm.get(s.supplierId);if(!o||o.reserved>a.cutoff||(!a.includeEliminated&&o.disabled&&o.disabled<=r))continue;i.has(o.id)||i.set(o.id,{...o,scopeDates:{reserved:null,admitted:null,cooperation:null}});const d=i.get(o.id);for(const p of["reserved","admitted","cooperation"])s[p]&&s[p]<=a.cutoff&&(!d.scopeDates[p]||s[p]<d.scopeDates[p])&&(d.scopeDates[p]=s[p])}return[...i.values()].filter(s=>s.scopeDates[n]&&(!t.startsWith("new")||s.scopeDates[n]>=a.start)).map(s=>({...s,date:s.scopeDates[n]})).sort((s,o)=>s.name.localeCompare(o.name,"zh-CN"))}l(Yh,"scpMembers");function yc(e,t){return Object.fromEntries(["reserved","newReserved","admitted","newAdmitted","cooperated","newCooperation"].map(a=>[a,Yh(e,a,t).length]))}l(yc,"scpStats");const eee=l((e,t)=>t>0?e/t*100:null,"scpRate"),Uy=l(e=>Number.isFinite(e)?$(e):"—","scpValue");function tee(e,t,a,r){return new Set(Yh({kind:"material",brand:e,...t?{categoryId:t}:{},material:a},"newAdmitted",r).map(n=>n.id))}l(tee,"scpCoreMaterialMembers");function Hy(e,t,a){const r={kind:"material",brand:e,...t?{categoryId:t}:{}},n=yc(r,a),i=+a.start.slice(0,4),s=Object.fromEntries(pr.map(p=>[p,t?Jh(i):null])),o=Object.fromEntries(pr.map(p=>[p,t&&!Number.isFinite(s[p])?null:tee(e,t,p,a).size])),d=Object.fromEntries(pr.map(p=>[p,t?Number.isFinite(s[p])&&o[p]<s[p]:es.filter(([c])=>!e||c===e).some(([c])=>bS().some(m=>Yh({kind:"material",brand:c,categoryId:m.id,material:p},"newAdmitted",a).length<Jh(i)))]));return{...n,...o,targets:s,shortages:d,shortage:Object.values(d).some(Boolean)}}l(Hy,"scpMaterialStats");function _h(e,t,a){return _r(e,t,a)}l(_h,"scpSort");function Rz(e){const t=mi({year:e,mode:"year",value:1}),a=yc({kind:"resource"},t),r=pS(e),n=Mz(e);return{...a,target:n,rate:t.future?null:Az(e)?eee(a.newCooperation,n):r.rate,range:t}}l(Rz,"scpAnnual");function Tz(e){return[1,2,3,4].map(t=>{const a=mi({year:e,mode:"quarter",value:t}),r=yc({kind:"resource"},a),n=pS(e,t);return{...r,...n,quarter:t,rate:a.future?null:n.rate,range:a}})}l(Tz,"scpQuarterRows"),window.supplierPlanningAudit=()=>({companies:ts,categories:Sa,capabilities:hc,projects:Kh().map(e=>({id:e.project.id,name:e.project.name,type:e.project.type,brand:e.project.brand,procurementLead:e.procurementLead,links:e.links})),annual:Rz(supplierTierPeriod.year),quarters:Tz(supplierTierPeriod.year),categoryPeriod:{...Te.categoryPeriod},materialPeriod:{...Te.materialPeriod},coverage:zz(),materialTotal:Hy(null,null,mi(Te.materialPeriod)),brands:Object.fromEntries(es.map(([e])=>[e,$z(e)])),materials:es.map(([e])=>({brand:e,stats:Hy(e,null,mi(Te.materialPeriod)),categories:bS().map(t=>({category:t.name,categoryId:t.id,stats:Hy(e,t.id,mi(Te.materialPeriod))}))}))});function zz(){const e=mi(Te.materialPeriod),t=Te.materialPeriod.year;return es.flatMap(([a])=>pr.map(r=>{const n=bS().map(i=>({category:i.name,categoryId:i.id,path:i.path,minimum:Jh(t),count:Yh({kind:"material",brand:a,material:r,categoryId:i.id},"newAdmitted",e).length}));return{brand:a,material:r,categories:n,covered:e.future||!n.length?null:n.filter(i=>i.count>=i.minimum).length,range:e}}))}l(zz,"scpCoverageRows");function aee(e){const{brand:t,material:a,covered:r,range:n}=e,i=e.categories.length,s=r===i&&i>0,o=r===null||!i?0:Math.max(0,Math.min(100,r/i*100)),d=n.future?"尚未到统计期":i?"暂无数据":"无目标",p=r===null?i?"—":"无目标":r+"/"+i;return`<button type="button" class="scp-coverage-cell${s?" is-complete":""}${r===null?" is-unavailable":""}" style="--scp-coverage-progress:${o}%" data-scp-coverage="${h(JSON.stringify({brand:t,material:a}))}" data-covered="${r??""}" aria-label="${t} · ${a}：${r===null?d:"达标"+r+"/"+i+"个三级类目"}">${p}</button>`}l(aee,"scpCoverageCell");function ree(){const e=zz(),t=l((n,i)=>aee(e.find(s=>s.brand===n&&s.material===i)),"cell"),a='<span class="scp-coverage-axis">品牌</span>'+pr.map(n=>`<span class="scp-coverage-axis">${n}</span>`).join(""),r=es.map(([n])=>`<span class="scp-coverage-brand">${n}</span>${pr.map(i=>t(n,i)).join("")}`).join("");return`<section class="scp-coverage-chart" aria-label="分品牌核心件供应商准入"><div class="scp-chart-heading"><div class="scp-coverage-heading"><h4 class="scp-panel-title">分品牌核心件供应商准入<button type="button" class="metric-help" data-scp-material-help="true" data-metric-rule="分品牌核心件供应商准入统计口径" data-scp-rule-year="${Te.materialPeriod.year}" aria-label="查看分品牌核心件供应商准入口径"></button></h4><button type="button" class="btn" data-scp-import-strategic="secondary">导入数据</button></div><div class="scp-coverage-tools"><div class="scp-coverage-legend"><span>达标三级类目 / 全部三级类目</span><span class="scp-coverage-progress-key">覆盖进度</span><span class="green">全部达标</span></div>${Xh("material",Te.materialPeriod)}</div></div><div class="scp-coverage-scroll"><div class="scp-coverage-matrix" style="--scp-material-count:${pr.length}">${a}${r}</div></div></section>`}l(ree,"scpCoverageChart");function nee(e,t){!es.some(([a])=>a===e)||!pr.includes(t)||Uz("all",{brand:e})}l(nee,"scpOpenCoverage");function iee(e,t){const a=s1(e,"分品牌核心件供应商准入");Nt(a,"p","按所选年度首次准入统计，各品牌、三级类目、零部件分别按供应商去重。","metric-rule-note"),Ej(a,[{title:"达标条件",value:"年度新增准入 ≥ "+Jh(t)+"家"},{title:"格子含义",value:"达标类目数 / 全部类目数；全部达标为绿色"}])}l(iee,"scpRenderMaterialHelp");const Pz=[{label:"合作年限",condition:"已合作满 1 年",source:"从供应商储备完成日期起算（项目管理）"},{label:"年度采购额",condition:"≥ 1,000 万元",source:"计划部 · 下单金额，合并全部平台"},{label:"年度绩效评级",condition:"三星",source:"按年度绩效评级认定"},{label:"交付及时率",condition:"≥ 97%",source:"按供应商维度统计"},{label:"质量问题比例",condition:"< 0.5%",source:"按供应商维度统计"},{label:"综合协同能力",condition:"具备研发协同与产能弹性",source:""}];function Ez(){return`以下条件必须同时满足：
+function XZ({year:e,type:t,key:a},r){if(!Wh.includes(e))return{ok:!1,error:"请选择有效年度"};if(t==="materialRoot")return saveMaterialRootGoal(e,a,r);if(t==="tierGoal")return saveSupplierGoal(e,a,r);if(t==="standards"){if(!Object.hasOwn(gS,a))return{ok:!1,error:"目标字段无效"};if(!bc(r)||r===0)return{ok:!1,error:"目标须为1至99,999的整数"}}else if(t==="resource"){if(!bc(r))return{ok:!1,error:"年度合作目标须为0至99,999的整数"}}else return{ok:!1,error:"目标字段无效"};return(t==="standards"?ui(e)[a]:Om(e).resourceAnnual)===r?{ok:!0,changed:!1}:stageSupplierTargets(i=>{var s;(s=i.years)[e]||(s[e]=fS()),t==="standards"?i.years[e].standards[a]=r:i.years[e].resourceAnnual=r})}l(XZ,"stSetValue");const En={year:+Mt().slice(0,4),tier:"machine",error:""};window.supplierTargetsAudit=()=>({year:En.year,store:Qh(xc),values:Qh(Om(En.year)),brands:es.map(([e])=>e)});const bS=l(()=>Sa,"stMaterialCategories"),Jh=l(e=>ui(e).materialAdmitted,"stMaterialAnnualTarget"),qz=l(()=>({year:+R.slice(0,4),mode:"year",value:1}),"scpPeriodDefault"),xS=new WeakMap;function yS(e,t,a){t==="mode"?(e.mode==="quarter"&&xS.set(e,e.value),e.mode=a,e.value=a==="quarter"?xS.get(e)||Math.ceil(+R.slice(5,7)/3):1):t==="year"?e.year=+a:t==="quarter"&&(e.value=+a,xS.set(e,e.value))}l(yS,"scpUpdatePeriod");function an(e){const t={projects:["admitted","asc"],categories:["newAdmitted","asc"],materials:["",""],materialSummary:["",""],categoryList:["admitted","asc"]},[a,r]=t[e];return{key:a,direction:r}}l(an,"scpDefaultSort");const Te={projectChain:"all",projectType:"all",projectQuery:"",categoryChain:"all",categoryIds:new Set(),get categoryPeriod(){return {year:supplierTierPeriod.year,mode:"year",value:1}},materialPeriod:qz(),sorts:Object.fromEntries(["projects","categories","materialSummary"].map(e=>[e,an(e)]))};function mi(e){const t=T(e);return{...t,future:t.start>R}}l(mi,"scpRange");function coe(e,t){return e.reserved<=t&&(!e.disabled||e.disabled>t)}l(coe,"scpActive");function ZZ(e){return e.kind==="resource"?ts.filter(t=>t.kinds.includes("machine")).map(t=>({...t,supplierId:t.id})):e.kind==="project"?Kh().find(t=>String(t.project.id)===String(e.id))?.links||[]:hc.filter(t=>t.kind===e.kind&&(!e.categoryId||t.categoryId===e.categoryId)&&(!e.category||t.category===e.category)&&(!e.group||t.group===e.group)&&(!e.brand||$z(e.brand).includes(t.brand)||t.brand===e.brand)&&(!e.material||t.material===e.material))}l(ZZ,"scpScopeRows");function Yh(e,t,a,r=a.cutoff){if(a.future)return[];const n={reserved:"reserved",newReserved:"reserved",admitted:"admitted",newAdmitted:"admitted",cooperated:"cooperation",newCooperation:"cooperation"}[t],i=new Map;for(const s of ZZ(e)){const o=Lm.get(s.supplierId);if(!o||o.reserved>a.cutoff||(!a.includeEliminated&&o.disabled&&o.disabled<=r))continue;i.has(o.id)||i.set(o.id,{...o,scopeDates:{reserved:null,admitted:null,cooperation:null}});const d=i.get(o.id);for(const p of["reserved","admitted","cooperation"])s[p]&&s[p]<=a.cutoff&&(!d.scopeDates[p]||s[p]<d.scopeDates[p])&&(d.scopeDates[p]=s[p])}return[...i.values()].filter(s=>s.scopeDates[n]&&(!t.startsWith("new")||s.scopeDates[n]>=a.start)).map(s=>({...s,date:s.scopeDates[n]})).sort((s,o)=>s.name.localeCompare(o.name,"zh-CN"))}l(Yh,"scpMembers");function yc(e,t){return Object.fromEntries(["reserved","newReserved","admitted","newAdmitted","cooperated","newCooperation"].map(a=>[a,Yh(e,a,t).length]))}l(yc,"scpStats");const eee=l((e,t)=>t>0?e/t*100:null,"scpRate"),Uy=l(e=>Number.isFinite(e)?$(e):"—","scpValue");function tee(e,t,a,r){return new Set(Yh({kind:"material",brand:e,...t?{categoryId:t}:{},material:a},"newAdmitted",r).map(n=>n.id))}l(tee,"scpCoreMaterialMembers");function Hy(e,t,a){const r={kind:"material",brand:e,...t?{categoryId:t}:{}},n=yc(r,a),i=+a.start.slice(0,4),s=Object.fromEntries(pr.map(p=>[p,t?Jh(i):null])),o=Object.fromEntries(pr.map(p=>[p,t&&!Number.isFinite(s[p])?null:tee(e,t,p,a).size])),d=Object.fromEntries(pr.map(p=>[p,t?Number.isFinite(s[p])&&o[p]<s[p]:es.filter(([c])=>!e||c===e).some(([c])=>bS().some(m=>Yh({kind:"material",brand:c,categoryId:m.id,material:p},"newAdmitted",a).length<Jh(i)))]));return{...n,...o,targets:s,shortages:d,shortage:Object.values(d).some(Boolean)}}l(Hy,"scpMaterialStats");function _h(e,t,a){return _r(e,t,a)}l(_h,"scpSort");function Rz(e){const t=mi({year:e,mode:"year",value:1}),a=yc({kind:"resource"},t),r=pS(e),n=Mz(e);return{...a,target:n,rate:t.future?null:Az(e)?eee(a.newCooperation,n):r.rate,range:t}}l(Rz,"scpAnnual");function Tz(e){return[1,2,3,4].map(t=>{const a=mi({year:e,mode:"quarter",value:t}),r=yc({kind:"resource"},a),n=pS(e,t);return{...r,...n,quarter:t,rate:a.future?null:n.rate,range:a}})}l(Tz,"scpQuarterRows"),window.supplierPlanningAudit=()=>({companies:ts,categories:Sa,capabilities:hc,projects:Kh().map(e=>({id:e.project.id,name:e.project.name,type:e.project.type,brand:e.project.brand,procurementLead:e.procurementLead,links:e.links})),annual:Rz(supplierTierPeriod.year),quarters:Tz(supplierTierPeriod.year),categoryPeriod:{...Te.categoryPeriod},materialPeriod:{...Te.materialPeriod},coverage:zz(),materialTotal:Hy(null,null,mi(Te.materialPeriod)),brands:Object.fromEntries(es.map(([e])=>[e,$z(e)])),materials:es.map(([e])=>({brand:e,stats:Hy(e,null,mi(Te.materialPeriod)),categories:bS().map(t=>({category:t.name,categoryId:t.id,stats:Hy(e,t.id,mi(Te.materialPeriod))}))}))});function zz(){const e=mi(Te.materialPeriod),t=Te.materialPeriod.year;return es.flatMap(([a])=>pr.map(r=>{const n=bS().map(i=>({category:i.name,categoryId:i.id,path:i.path,minimum:Jh(t),count:Yh({kind:"material",brand:a,material:r,categoryId:i.id},"newAdmitted",e).length}));return{brand:a,material:r,categories:n,covered:e.future||!n.length?null:n.filter(i=>i.count>=i.minimum).length,range:e}}))}l(zz,"scpCoverageRows");function aee(e){const{brand:t,material:a,covered:r,range:n}=e,i=e.categories.length,s=r===i&&i>0,o=r===null||!i?0:Math.max(0,Math.min(100,r/i*100)),d=n.future?"尚未到统计期":i?"暂无数据":"无目标",p=r===null?i?"—":"无目标":r+"/"+i;return`<button type="button" class="scp-coverage-cell${s?" is-complete":""}${r===null?" is-unavailable":""}" style="--scp-coverage-progress:${o}%" data-scp-coverage="${h(JSON.stringify({brand:t,material:a}))}" data-covered="${r??""}" aria-label="${t} · ${a}：${r===null?d:"达标"+r+"/"+i+"个三级类目"}">${p}</button>`}l(aee,"scpCoverageCell");function ree(){const e=zz(),t=l((n,i)=>aee(e.find(s=>s.brand===n&&s.material===i)),"cell"),a='<span class="scp-coverage-axis">品牌</span>'+pr.map(n=>`<span class="scp-coverage-axis">${n}</span>`).join(""),r=es.map(([n])=>`<span class="scp-coverage-brand">${n}</span>${pr.map(i=>t(n,i)).join("")}`).join("");return`<section id="scp-brand-admission" class="scp-coverage-chart" aria-label="分品牌核心件供应商准入"><div class="scp-resource-heading scp-chart-heading"><div class="scp-coverage-heading"><h4 class="scp-panel-title">分品牌核心件供应商准入<button type="button" class="metric-help" data-scp-material-help="true" data-metric-rule="分品牌核心件供应商准入统计口径" data-scp-rule-year="${Te.materialPeriod.year}" aria-label="查看分品牌核心件供应商准入口径"></button></h4><button type="button" class="btn" data-scp-import-strategic="secondary" title="前往二级供应商的核心件供应商导入页面">导入数据</button></div><div class="scp-coverage-tools"><div class="scp-coverage-legend"><span>达标三级类目 / 全部三级类目</span><span class="scp-coverage-progress-key">覆盖进度</span><span class="green">全部达标</span></div>${Xh("material",Te.materialPeriod)}</div></div><div class="scp-secondary-panel"><div class="scp-coverage-scroll"><div class="scp-coverage-matrix" style="--scp-material-count:${pr.length}">${a}${r}</div></div></div></section>`}l(ree,"scpCoverageChart");function nee(e,t){!es.some(([a])=>a===e)||!pr.includes(t)||Uz("all",{brand:e})}l(nee,"scpOpenCoverage");function iee(e,t){const a=s1(e,"分品牌核心件供应商准入");Nt(a,"p","按所选年度首次准入统计，各品牌、三级类目、零部件分别按供应商去重。","metric-rule-note"),Ej(a,[{title:"达标条件",value:"年度新增准入 ≥ "+Jh(t)+"家"},{title:"格子含义",value:"达标类目数 / 全部类目数；全部达标为绿色"}])}l(iee,"scpRenderMaterialHelp");const Pz=[{label:"合作年限",condition:"已合作满 1 年",source:"从供应商储备完成日期起算（项目管理）"},{label:"年度采购额",condition:"≥ 1,000 万元",source:"计划部 · 下单金额，合并全部平台"},{label:"年度绩效评级",condition:"三星",source:"按年度绩效评级认定"},{label:"交付及时率",condition:"≥ 97%",source:"按供应商维度统计"},{label:"质量问题比例",condition:"< 0.5%",source:"按供应商维度统计"},{label:"综合协同能力",condition:"具备研发协同与产能弹性",source:""}];function Ez(){return`以下条件必须同时满足：
 `+Pz.map((e,t)=>t+1+"、"+e.label+"："+e.condition+(e.source?"（"+e.source+"）":"")).join(`
 `)+`
 总合作按截止日累计；年度及季度新增按首次合作日期统计；达成按同年度有效目标计算。`}l(Ez,"scpStrategicRuleText");function Dz(e,t,a){const r=l((s,o,d="",p="")=>{const c=document.createElement(o);return c.textContent=d,p&&(c.className=p),s.append(c),c},"append"),n=r(e,"div","","scp-compact-help");r(n,"p",t,"scp-compact-help-intro");const i=r(n,"ul");for(const s of a){const o=r(i,"li");r(o,"b",s.label),r(o,"span",s.condition)}}l(Dz,"scpRenderCompactRules");function see(e,t){Dz(e,"须同时满足以下条件",Pz)}l(see,"scpRenderResourceHelp");function oee(e,t,a){if(e.kind==="resource"){const s={newReserved:"意向储备日期",newAdmitted:"准入日期",newCooperation:"合作日期"}[t];return!e.quarter||!s?null:{path:"供应商管理-供应商资源池-全部",filters:[["供应商类型","一级供应商"],["统计指标",Iz[t]],[s,a.start+" — "+a.cutoff]],note:"按对应阶段日期筛选，包含已进入后续阶段的供应商。"}}const r=e.kind==="material"&&t==="newAdmitted";if(!r&&!(e.kind==="project"&&t==="sourced")&&!["reserved","admitted","cooperated","newAdmitted","newCooperation"].includes(t))return null;if(e.kind==="project"){const s=Kh().find(o=>String(o.project.id)===String(e.id))?.project;return s?{path:"供应商管理-引入全流程管理-项目详情页",filters:[["项目",s.name]]}:null}const n=Iz[r?"admitted":t];if(e.kind==="material")return{path:"供应商管理-供应商资源池-全部",filters:[["聚量合作品牌",e.brand||"全部"],["三级类目",Sa.find(s=>s.id===e.categoryId)?.path||"全部"],["供应商状态",r?"全部":n],["供应商类型","二级供应商"],["物料分类",e.material||"全部"],...r?[["准入日期",a.start+" — "+a.cutoff]]:[]],note:(r?"按准入日期统计，包含后来已合作的供应商。":"")+"需新增“聚量合作品牌”筛选字段。"};const i=Sa.find(s=>s.id===e.categoryId);return i?{path:"供应商管理-供应商资源池-全部",filters:[["三级类目",i.path],["供应商状态",t==="newAdmitted"?"准入储备":t==="newCooperation"?"已合作":n],...["newAdmitted","newCooperation"].includes(t)?[[t==="newAdmitted"?"准入日期":"合作日期",a.start+" — "+a.cutoff]]:[]]}:null}l(oee,"scpCountDestination");function lee(e){return["跳转"+e.path,...e.filters.map(([t,a])=>t+"："+a),...e.note?[e.note]:[]].join(`
@@ -12340,50 +12456,53 @@ function supplierKpiPeriodLabel({year, mode, value}) {
   return mode === "quarter" ? "Q" + value : value + "月";
 }
 
-// 二级供应商月报含实际值与分物料降本目标，独立于供应商家数目标。
+// 家数沿用月报。合作实际值与总降本目标按月或年独立填报。
 const materialSummaryKey = "pb-secondary-supplier-monthly-v1";
 const materialSummaryFields = {
   admitted:"总准入", cooperated:"总合作", newAdmitted:"新准入", newCooperation:"新合作", disabled:"已淘汰"
 };
 const materialSummaryHeaders = ["月份", ...Object.values(materialSummaryFields)];
-// 仅金额统计和月报增加「其他」，核心件准入仍使用原目录。
-const materialAmountItems = [...pr, "其他"];
+// 两类物料明细使用相同的核心件目录。其他供应商是独立类别。
+const materialAmountItems = pr;
 const materialAmountHeaders = ["月份","供应商类型","物料","合作金额（元）","实际降本金额（元）","合作供应商编号","降本目标（元）"];
 const materialAmountGroups = [
-  { key:"central", name:"集采供应商", metric:"集采" },
-  { key:"admission", name:"准入供应商", metric:"准入", heading:"核心件准入供应商" }
+  { key:"central", name:"集采供应商", items:materialAmountItems },
+  { key:"admission", name:"核心件供应商", items:materialAmountItems,
+    aliases:["准入供应商","核心件准入供应商","核心件合作供应商"] }
 ];
-// 内置原型月报与家数、准入名单无换算关系。首批金额导入后整组改用填报值。
-function defaultMaterialAmounts(month) {
-  const [year,number] = month.split("-").map(Number);
-  const factor = [88,68,96,103,111,118,102,91,97,116,127,106][number-1] * (year === 2025 ? 0.84 : 1);
-  // 按物料金额表顺序排列，末项为「其他」，金额存储为分。
-  const bases = {
-    central: [[1426000,54300],[1018000,38600],[461000,11300],[1274000,41500],[724000,27700],[353000,9800],[186000,6200]],
-    admission: [[973000,28700],[632000,23200],[284000,7900],[1168000,35200],[519000,19900],[396000,12800],[235000,7500]]
+const annualSupplierHeaders = ["年份", ...materialAmountHeaders.slice(1,-1)];
+const annualTargetHeaders = ["年份","年度降本目标（元）"];
+const monthlySupplierHeaders = materialAmountHeaders.slice(0,-1);
+const monthlyTargetHeaders = ["月份","月度降本目标（元）"];
+const annualSupplierTypes = [...materialAmountGroups, {key:"other", name:"其他供应商"}];
+// 旧年报、月报仍按原供应商类型归集。
+const matchesSupplierType = (group,name)=>group.name===name || group.aliases?.includes(name);
+const expandedSupplierMaterials = new Set();
+// 原型年报以元定义，读取时转为分。跨类型的相同供应商使用同一编号。
+function defaultSupplierYear(year) {
+  const samples = {
+    2025: {
+      central:[[14657000,558100,[1]],[10456700,396500,[3]],[4732900,115900,[2]],[13094600,426500,[3]],[7436700,284700,[6]],[3624100,100500,[1]]],
+      admission:[[10001100,295000,[1]],[6491900,238400,[2]],[2916000,81100,[3]],[12005100,361800,[1]],[5331100,204400,[6]],[4065800,131400,[5]]],
+      other:[4658000,126600,[1]], target:3500000
+    },
+    2026: {
+      central:[[17448700,664300,[1,2,3,4]],[12448400,471900,[3,4,5]],[5634500,138100,[2,5]],[15589000,507800,[3,5,6,7]],[8853500,338700,[6,7,8]],[4314500,119800,[1,8]]],
+      admission:[[11905700,351300,[1,2,3,4,5]],[7728500,283700,[2,6,7]],[3471200,96600,[3,8]],[14292000,430600,[1,3,4,9]],[6346400,243400,[6,8,10]],[4840200,156300,[5,9,11]]],
+      other:[7935000,248500,[1,2,3]], target:4000000
+    }
   };
-  // 内置目标按物料独立设定，单位为百元，按季度调整月度计划。
-  const plans = {central:[535,365,115,430,250,98,60],admission:[280,256,80,365,202,120,85]};
-  const planScale = [0.9,1.02,1,1.08][Math.floor((number-1)/3)]*(year===2025?0.85:1);
-  // 仅用于内置月报。同一编号可出现在不同物料和月份中。
-  const suppliers = {
-    central:[[1,2,3,4],[3,4,5],[2,5],[3,5,6,7],[6,7,8],[1,8],[4,6]],
-    admission:[[1,2,3,4,5],[2,6,7],[3,8],[1,3,4,9],[6,8,10],[5,9,11],[3,7,9]]
-  };
-  const amounts = {};
-  for (const {key} of materialAmountGroups) {
-    bases[key].forEach(([cooperation,saving],index) => {
-      const scale = factor * (1 + ((index*3+number*5)%9-4)*0.012);
-      const members = suppliers[key][index].filter((id,pos)=>pos===0 ||
-        (year>2025 && (id+number+index)%3!==0)).map(id=>key+"-"+id);
-      amounts[key+":"+materialAmountItems[index]] = {
-        cooperation:Math.round(cooperation*scale/10000)*10000,
-        saving:Math.round(saving*scale/10000)*10000, suppliers:members,
-        target:Math.round(plans[key][index]*planScale)*10000
-      };
-    });
+  const source = samples[year];
+  if (!source) return {amounts:{}};
+  const entry = (type,[amount,saving,ids])=>({
+    cooperation:amount*100, saving:saving*100,
+    suppliers:ids.map(id=>(type==="admission" && id<=3 ? "central" : type)+"-"+id)
+  });
+  const amounts = {other:entry("other",source.other)};
+  for (const {key,items} of materialAmountGroups) {
+    items.forEach((name,index)=>{ amounts[key+":"+name]=entry(key,source[key][index]); });
   }
-  return amounts;
+  return {amounts, annualSavingTarget:source.target*100};
 }
 
 // 无导入记录时才使用内置月报。只供看板读取，不写入导入记录或浏览器存储。
@@ -12420,7 +12539,7 @@ function readMaterialSummary() {
 async function readMaterialWorkbook(file) {
   if (!/\.xlsx$/i.test(file.name)) return [{name:"",rows:await d2(file)}];
   const sheets = await vx(await file.arrayBuffer(),{allSheets:true});
-  const supported = ["供应商家数","物料金额",...materialAmountGroups.map(g=>g.name)];
+  const supported = ["供应商家数","物料金额","月度合作实际","月度降本目标","年度合作实际","年度降本目标",...materialAmountGroups.flatMap(g=>[g.name,...(g.aliases||[])])];
   const selected = sheets.filter(s=>supported.includes(s.name));
   return (selected.length ? selected : sheets.slice(0,1)).map(s=>({name:s.name,rows:Zb(s.rows)}));
 }
@@ -12428,20 +12547,41 @@ async function readMaterialWorkbook(file) {
 function parseMaterialSummary(sheets) {
   const rows = [], errors = [], seen = new Map();
   const firstMonth = mr()[0]+"-01", lastMonth = Ma().slice(0,7);
-  const sourceTable = [["工作表",...materialSummaryHeaders,...materialAmountHeaders.slice(1)]];
+  const sourceTable = [["工作表","年份或月份",...Object.values(materialSummaryFields),...materialAmountHeaders.slice(1)]];
+  function parseAmount(raw,field,report,label) {
+    const parts=/^(-?)(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?$/.exec(raw);
+    if (!parts || (field!=="saving" && parts[1])) {
+      report(label,(field==="saving"?"请填写金额":"请填写非负金额")+"，最多两位小数");
+      return;
+    }
+    const cents=Number(parts[1]+parts[2].replaceAll(",","")+(parts[3]||"").padEnd(2,"0"));
+    const limit=Math.floor(Number.MAX_SAFE_INTEGER/((2*materialAmountItems.length+1)*mr().length*12));
+    if (!Number.isSafeInteger(cents) || Math.abs(cents)>limit) {
+      report(label,"金额过大，请核对单位为元"); return;
+    }
+    return cents;
+  }
   for (const {name,rows:sheet} of sheets) {
-    const head = sheet.find(row=>row.some(cell=>["月份","年月"].includes(G5(cell))));
+    const head = sheet.find(row=>row.some(cell=>["月份","年月","年份","年度"].includes(G5(cell))));
     if (!head) {
       errors.push({row:1,field:name||"月份",message:"请使用二级供应商数据导入模板"});
       continue;
     }
-    const sheetGroup=materialAmountGroups.find(g=>g.name===name);
-    const names = head.map(cell=>G5(cell).replace(/^年月$/,"月份").replace(/[（(](家|元)[）)]$/,"")
+    const sheetGroup=materialAmountGroups.find(g=>matchesSupplierType(g,name));
+    const names = head.map(cell=>G5(cell).replace(/^年月$/,"月份").replace(/^年度$/,"年份").replace(/[（(](家|元)[）)]$/,"")
       .replace(/^(集采|准入)(金额|供应商编号)$/,"合作$2").replace(/^降本金额$/,"实际降本金额")
-      .replace(/^(目标降本金额|降本目标金额|降本目标值)$/,"降本目标"));
+      .replace(/^(年度降本目标|月度降本目标|目标降本金额|降本目标金额|降本目标值)$/,"降本目标"));
+    const annual = names.includes("年份");
     const money = name==="物料金额" || names.includes("物料") || names.includes("供应商类型");
-    const fields = money ? materialAmountHeaders : materialSummaryHeaders;
-    const tab = sheetGroup?.name || (money ? "物料金额" : "供应商家数");
+    const targetOnly = !money && names.includes("降本目标");
+    const fields = targetOnly ? [annual?"年份":"月份","降本目标（元）"] :
+      money ? (annual ? annualSupplierHeaders : materialAmountHeaders) : materialSummaryHeaders;
+    const tab = sheetGroup?.name || (targetOnly ? (annual?"年度降本目标":"月度降本目标") :
+      money ? (annual?"年度合作实际":"月度合作实际") : "供应商家数");
+    if (annual && money && names.includes("降本目标")) {
+      errors.push({row:tab+" "+head.sourceRow,field:"降本目标",message:"请在年度降本目标表中统一填写，实际值表不填目标"});
+      continue;
+    }
     const columns = fields.map(field=>{
       const label = field.replace(/（元）$/,""), index = names.indexOf(label);
       // 兼容旧物料表。没有编号或目标列时，不覆盖已有数据。
@@ -12457,30 +12597,46 @@ function parseMaterialSummary(sheets) {
       const values = columns.map(i=>i<0?"":String(record[i]??"").trim());
       if (!values.slice(money?3:1).some(Boolean)) continue;
       const line = tab+" "+record.sourceRow;
-      const entry = money ? [tab,values[0],"","","","","",...values.slice(1)] : [tab,...values];
+      const entry = targetOnly ? [tab,values[0],...Array(10).fill(""),values[1]] :
+        money ? [tab,values[0],"","","","","",...values.slice(1)] : [tab,...values];
       sourceTable.push(Object.assign(entry,{sourceRow:line}));
       const report = (field,message)=>errors.push({row:line,field,message});
-      const match = /^(\d{4})[-/](0?[1-9]|1[0-2])(?:[-/](\d{1,2}))?$/.exec(values[0]);
-      if (!match || (match[3] && (+match[3]<1 || +match[3]>new Date(Date.UTC(+match[1],+match[2],0)).getUTCDate()))) {
-        report("月份","请填写 YYYY/MM"); continue;
-      }
-      const month = match[1]+"-"+match[2].padStart(2,"0");
-      if (month < firstMonth || month > lastMonth) {
-        report("月份","可导入范围为 "+firstMonth+" 至 "+lastMonth); continue;
+      let month;
+      if (annual) {
+        month = values[0].replace(/年$/,"");
+        if (!/^\d{4}$/.test(month) || !mr().includes(Number(month))) {
+          report("年份","请填写 "+mr()[0]+" 至 "+mr().at(-1)+" 之间的年份"); continue;
+        }
+      } else {
+        const match = /^(\d{4})[-/](0?[1-9]|1[0-2])(?:[-/](\d{1,2}))?$/.exec(values[0]);
+        if (!match || (match[3] && (+match[3]<1 || +match[3]>new Date(Date.UTC(+match[1],+match[2],0)).getUTCDate()))) {
+          report("月份","请填写 YYYY/MM"); continue;
+        }
+        month = match[1]+"-"+match[2].padStart(2,"0");
+        if (month < firstMonth || month > lastMonth) {
+          report("月份","可导入范围为 "+firstMonth+" 至 "+lastMonth); continue;
+        }
       }
       let item = "";
       if (money) {
-        const group = materialAmountGroups.find(g=>g.name===values[1]);
-        if (!group) { report("供应商类型","请填写集采供应商或准入供应商"); continue; }
-        if (sheetGroup && sheetGroup.key!==group.key) { report("供应商类型","此模板仅限"+sheetGroup.name); continue; }
-        if (!materialAmountItems.includes(values[2])) { report("物料","请填写"+materialAmountItems.join("、")+"中的一种"); continue; }
-        item = group.key+":"+values[2];
+        const type = annualSupplierTypes.find(g=>matchesSupplierType(g,values[1]));
+        if (!type) { report("供应商类型","请填写"+annualSupplierTypes.map(g=>g.name).join("、")); continue; }
+        if (sheetGroup && sheetGroup.key!==type.key) { report("供应商类型","此模板仅限"+sheetGroup.name); continue; }
+        if (type.key==="other") {
+          if (values[2]) { report("物料","其他供应商的物料请留空"); continue; }
+          item = "other";
+        } else {
+          if (!materialAmountItems.includes(values[2])) { report("物料","请填写"+materialAmountItems.join("、")+"中的一种"); continue; }
+          item = type.key+":"+values[2];
+        }
       }
-      const key = month+item;
-      if (seen.has(key)) { report("月份","与第 "+seen.get(key)+" 行重复，请合并到同一行"); continue; }
+      const key = month+":"+(targetOnly?"target":item||"counts");
+      if (seen.has(key)) { report(annual?"年份":"月份","与第 "+seen.get(key)+" 行重复，请合并到同一行"); continue; }
       seen.set(key,record.sourceRow);
       const patch = {};
-      if (money) {
+      if (targetOnly) {
+        patch[annual?"annualSavingTarget":"monthlySavingTarget"]=parseAmount(values[1],"target",report,fields[1]);
+      } else if (money) {
         if (values[5]) {
           const ids = values[5].split(/[,，、;；\n\r]+/).map(s=>s.trim()).filter(Boolean);
           if (values[5]==="0") patch.suppliers=[];
@@ -12489,17 +12645,7 @@ function parseMaterialSummary(sheets) {
           } else patch.suppliers=[...new Set(ids)];
         }
         for (const [field,index] of [["cooperation",3],["saving",4],["target",6]]) {
-          const raw = values[index];
-          if (!raw) continue;
-          const parts=/^(-?)(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?$/.exec(raw);
-          if (!parts || (field!=="saving" && parts[1])) {
-            report(head[columns[index]],(field==="saving"?"请填写金额":"请填写非负金额")+"，最多两位小数"); continue;
-          }
-          const cents = Number(parts[1]+parts[2].replaceAll(",","")+(parts[3]||"").padEnd(2,"0"));
-          if (!Number.isSafeInteger(cents) || Math.abs(cents)>Math.floor(Number.MAX_SAFE_INTEGER/(2*mr().length*12*materialAmountItems.length))) {
-            report(head[columns[index]],"金额过大，请核对单位为元"); continue;
-          }
-          patch[field]=cents;
+          if (values[index]) patch[field]=parseAmount(values[index],field,report,head[columns[index]]);
         }
       } else {
         Object.keys(materialSummaryFields).forEach((field,index)=>{
@@ -12512,38 +12658,51 @@ function parseMaterialSummary(sheets) {
       rows.push({month,item,patch});
     }
   }
-  if (!rows.length && !errors.length) errors.push({row:1,message:"请至少填写一项供应商家数或物料金额"});
+  if (!rows.length && !errors.length) errors.push({row:1,message:"请至少填写一项供应商家数、合作实际值或降本目标"});
   return {rows,errors,sourceTable};
 }
 
 function downloadMaterialTemplate(key,year) {
-  const group=materialAmountGroups.find(g=>g.key===key);
-  const months=Array.from({length:12},(_,i)=>year+"/"+String(i+1).padStart(2,"0"));
-  if (!group) {
+  if (key==="counts") {
+    const months=Array.from({length:12},(_,i)=>year+"/"+String(i+1).padStart(2,"0"));
     const rows=months.map(month=>[month,"","","","",""]);
     np(materialSummaryHeaders,rows,"二级供应商家数导入模板", {sheets:[
       {name:"供应商家数",headers:materialSummaryHeaders,rows,required:["月份"],
         guide:[
           "每月一行，月份填 YYYY/MM。总准入、总合作填截至当月的累计家数，新准入、新合作、已淘汰仅填当月发生的家数。",
-          "数量填非负整数，空白保留原值，填 0 清零。各物料金额和降本目标请使用对应供应商的独立模板。"
+          "数量填非负整数，空白保留原值，填 0 清零。合作金额与降本请使用月度或年度合作统计模板。"
         ],layout:{widths:[24,20,20,20,20,20],rowHeight:30}}
     ]});
     return;
   }
-  const headers=materialAmountHeaders.map(field=>field.replace("合作",group.metric));
-  const rows=months.flatMap(month=>materialAmountItems.map(item=>[month,group.name,item,"","","",""]));
-  np(headers,rows,group.name+"金额与降本目标导入模板", {sheets:[
-    {name:group.name,headers,rows,required:headers.slice(0,3),
-      guide:[
-        "按月填写"+group.name+"的分物料数据，单位为元，最多两位小数。未列明的物料合并填入「其他」。",
-        "每月每种物料限一行。"+group.metric+"金额和降本目标须为非负数，实际降本可为负。留空保留原值，填 0 清零。",
-        "降本目标填写当月目标，季度和年度按月加总。降本差额为实际值减目标值。",
-        "供应商编号按文本填写，多个编号用逗号分隔。填写该月该物料的完整名单，跨月、跨物料按编号去重。"
-      ],layout:{widths:[21,22,20,24,25,36,25],rowHeight:28}}
-  ]});
+  const monthly=key==="monthly";
+  const types=annualSupplierTypes.filter(type=>monthly || key==="annual" || key===type.key);
+  if (!types.length) return;
+  const periodName=monthly?"月度":"年度";
+  const headers=monthly?monthlySupplierHeaders:annualSupplierHeaders;
+  const periods=monthly ? Array.from({length:12},(_,i)=>year+"/"+String(i+1).padStart(2,"0")) : [String(year)];
+  const rows=periods.flatMap(period=>types.flatMap(type=>(type.items||[""])
+    .map(item=>[period,type.name,item,"","",""])));
+  const sheets=[{
+    name:periodName+"合作实际", headers, rows, required:headers.slice(0,2),
+    guide:[
+      (monthly?"每月填写当月实际值，月份填 YYYY/MM。":"每年填写全年实际值。")+"集采和核心件每种物料一行，其他供应商合计一行，物料留空。",
+      "合作金额非负，实际降本金额可为负。金额单位为元，最多两位小数。留空保留原值，填 0 清零。",
+      "同一笔金额只填一次。供应商编号用逗号分隔，填写完整名单。总家数按编号跨月、跨类型、跨物料去重。",
+      "月度和季度仅统计月报。年度和累计优先取年报，未填字段汇总同年月报，不重复相加。"
+    ],layout:{widths:[16,24,20,24,26,38],rowHeight:28}
+  }];
+  if (monthly || key==="annual") sheets.push({
+    name:periodName+"降本目标", headers:monthly?monthlyTargetHeaders:annualTargetHeaders,
+    rows:periods.map(period=>[period,""]), required:[headers[0]],
+    guide:[(monthly?"每月填一个总降本目标，季度汇总当季已填月份。":"每年填一个总降本目标，未填时汇总当年月度目标。")+"按元填写非负金额，最多两位小数。",
+      "降本差额为三类供应商本期实际降本金额之和减去本期总目标。"],
+    layout:{widths:[26,60],rowHeight:30}
+  });
+  np(headers,rows,(monthly || key==="annual"?periodName+"合作统计":types[0].name+"年度实际值")+"导入模板",{sheets});
 }
 
-function openMaterialSummaryImport() {
+function openMaterialSummaryImport(initial="counts") {
   const period = supplierSummaryPeriods.material;
   const dialog = document.createElement("dialog");
   dialog.id = "scp-material-import";
@@ -12554,7 +12713,7 @@ function openMaterialSummaryImport() {
     <button type="button" class="cec-close" data-ui-import-close aria-label="关闭">×</button></header>
     <div class="cec-import-body">
       <button type="button" class="link" data-material-template>下载模板</button>
-      <p class="ui-import-coverage">供应商家数、集采供应商和准入供应商分别下载模板，逐份导入。金额按月填写，单位为元，季度和年度自动汇总。<br>空白保留原值，填 0 清零。兼容原物料金额表。首次导入物料数据后仅展示已填报数据，保存在当前浏览器。</p>
+      <p class="ui-import-coverage">月度和年度合作统计模板均含实际值和总降本目标两张表，金额单位为元。月、季按月报统计，年及累计优先取年报，未填字段汇总同年月报。<br>供应商家数月报单独维护。留空保留原值，填 0 清零。导入后以当前浏览器保存的填报数据为准。</p>
       <label class="cec-upload"><input id="scp-material-import-file" type="file" accept=".xlsx,.csv" aria-label="选择二级供应商数据文件"></label>
     </div>
     <footer><div><button type="button" class="btn" data-ui-import-close>取消</button>
@@ -12562,7 +12721,9 @@ function openMaterialSummaryImport() {
   const download=dialog.querySelector("[data-material-template]");
   const choice=document.createElement("select");
   choice.setAttribute("aria-label","选择下载模板");
-  choice.innerHTML='<option value="counts">供应商家数</option>'+materialAmountGroups.map(g=>`<option value="${g.key}">${g.name}</option>`).join("");
+  choice.innerHTML='<option value="counts">供应商家数</option><option value="monthly">月度合作统计</option><option value="annual">年度合作统计</option>'+
+    annualSupplierTypes.map(g=>`<option value="${g.key}">${g.name}</option>`).join("");
+  choice.value=initial==="annual" && period.mode!=="year" ? "monthly" : initial;
   download.onclick=()=>downloadMaterialTemplate(choice.value,period.year);
   dialog.querySelectorAll("[data-ui-import-close]").forEach(btn => { btn.onclick = () => dialog.close(); });
   dialog.addEventListener("close", () => dialog.remove(), {once:true});
@@ -12571,7 +12732,10 @@ function openMaterialSummaryImport() {
   og({
     dialog, input:dialog.querySelector("input"), button:dialog.querySelector("[data-material-confirm]"),
     read:readMaterialWorkbook, parse:parseMaterialSummary,
-    historyMeta:batch => ({coverageMonths:[...new Set(batch.rows.map(row=>row.month))].sort()}),
+    historyMeta:batch => {
+      const periods=[...new Set(batch.rows.map(row=>row.month))].sort();
+      return {coverageYears:periods.filter(key=>key.length===4),coverageMonths:periods.filter(key=>key.length===7)};
+    },
     commit({rows}) {
       const data = readMaterialSummary();
       for (const {month,item,patch} of rows) {
@@ -12585,12 +12749,16 @@ function openMaterialSummaryImport() {
     },
     done({rows}) {
       dialog.close();
-      const range = mi(period);
-      if (!rows.some(({month}) => month >= range.start.slice(0,7) && month <= range.cutoff.slice(0,7))) {
+      const annualYears=rows.filter(r=>r.month.length===4).map(r=>Number(r.month));
+      const range=mi(period);
+      if (annualYears.length) {
+        const year=annualYears.includes(period.year) ? period.year : Math.max(...annualYears);
+        Object.assign(period,{mode:"year",year,value:1});
+      } else if (!rows.some(({month}) => month >= range.start.slice(0,7) && month <= range.cutoff.slice(0,7))) {
         const [year,value] = rows.map(row=>row.month).sort().at(-1).split("-").map(Number);
         Object.assign(period,{mode:"month",year,value});
-        b('#suppliergrid [data-summary-tier="material"]').innerHTML = supplierSummaryPeriod("material");
       }
+      b('#suppliergrid [data-summary-tier="material"]').innerHTML = supplierSummaryPeriod("material");
       refreshSupplierTierSummary(b("#suppliergrid"),"material");
     }
   });
@@ -12613,7 +12781,7 @@ function supplierSummaryActuals(kind, range, data) {
     data=materialSummaryDefaults();
   }
   const first = range.start.slice(0,7), last = range.cutoff.slice(0,7);
-  for (const month of Object.keys(data).sort()) {
+  for (const month of Object.keys(data).filter(key=>/^\d{4}-\d{2}$/.test(key)).sort()) {
     if (month > last) break;
     const row = data[month];
     // 两项累计分别取期末之前最近的填报值，不能跨月相加。
@@ -12633,96 +12801,214 @@ function supplierSummaryActuals(kind, range, data) {
 function summarizeMaterialAmounts(records) {
   const sum = key=>records.reduce((total,row)=>Number.isFinite(row[key]) ? (total??0)+row[key] : total,null);
   const rosters = records.map(row=>row.suppliers).filter(Array.isArray);
-  const saving = sum("saving"), target = sum("target");
-  // 不把缺报的实际值或目标当成零，避免用不同范围的数据计算差额。
-  const complete = records.every(row=>Number.isFinite(row.saving) === Number.isFinite(row.target));
   return {
     suppliers:rosters.length ? new Set(rosters.flat()).size : null,
-    cooperation:sum("cooperation"), saving, target,
-    gap:complete && saving!=null && target!=null ? saving-target : null
+    cooperation:sum("cooperation"), saving:sum("saving")
   };
 }
 
-function materialAmountPanels(data,range,period) {
-  const imported = data && Object.values(data).some(row=>row.amounts);
-  const first=range.start.slice(0,7), last=range.cutoff.slice(0,7), today=R.slice(0,7);
-  const reports = data ? (imported ? Object.keys(data) : Object.keys(materialSummaryDefaults()))
-    .filter(month=>month<=today)
-    .map(month=>({month,entries:imported ? data[month].amounts : defaultMaterialAmounts(month)}))
-    .filter(report=>report.entries) : [];
-  const selected = reports.filter(({month})=>month>=first && month<=last);
-  function summarize(reportsForScope,key) {
-    const records = materialAmountItems.map(name=>reportsForScope.map(({entries})=>entries[key+":"+name]).filter(Boolean));
-    return {total:summarizeMaterialAmounts(records.flat()), materials:records.map(summarizeMaterialAmounts)};
+// 仅将原型示例按季节权重生成月报。按累计权重取整到分，12 个月合计等于原示例年报。
+function sampleSupplierMonths(year) {
+  const demo=defaultSupplierYear(year);
+  const weights=[88,68,96,103,111,118,102,91,97,116,127,106];
+  const total=weights.reduce((a,b)=>a+b,0);
+  let prior=0;
+  return weights.map((weight,index)=>{
+    const month=year+"-"+String(index+1).padStart(2,"0");
+    const share=n=>Math.round(n*(prior+weight)/total)-Math.round(n*prior/total);
+    const entries={};
+    for (const [key,row] of Object.entries(demo.amounts)) {
+      entries[key]={
+        cooperation:share(row.cooperation), saving:share(row.saving),
+        suppliers:row.suppliers.filter((id,i)=>i===0 || (index+i)%3!==0)
+      };
+    }
+    prior+=weight;
+    const n=demo.annualSavingTarget;
+    const target=n==null?null:Math.round(n*(index+1)/12)-Math.round(n*index/12);
+    return {month,entries,target};
+  });
+}
+function supplierSavingTarget(reports) {
+  return reports.reduce((sum,r)=>Number.isFinite(r.target)?(sum??0)+r.target:sum,null);
+}
+// 月、季按月报统计。年、累计逐字段优先使用年报，避免把同一笔金额相加两次。
+function materialAmountReports(data) {
+  const months=[], years=[];
+  if (!data) return {months,years};
+  const keys=[...materialAmountGroups.flatMap(g=>g.items.map(name=>g.key+":"+name)),"other"];
+  const cutoff=R.slice(0,7);
+  const periods=Object.keys(data).filter(k=>/^\d{4}(?:-\d{2})?$/.test(k) && k<=cutoff).sort();
+  const imported=periods.some(p=>data[p].amounts || Number.isFinite(data[p].annualSavingTarget) ||
+    Number.isFinite(data[p].monthlySavingTarget));
+  for (const year of mr()) {
+    const monthly=imported ? periods.filter(p=>p.startsWith(year+"-")).map(month=>{
+      const row=data[month], entries={};
+      for (const key of keys) if (row.amounts?.[key]) entries[key]=row.amounts[key];
+      return {month,entries,target:row.monthlySavingTarget};
+    }) : sampleSupplierMonths(year).filter(r=>r.month<=cutoff);
+    months.push(...monthly);
+    const annual=data[year] || {}, entries={};
+    for (const key of keys) {
+      const rows=monthly.map(r=>r.entries[key]).filter(Boolean);
+      const actual=annual.amounts?.[key];
+      if (!rows.length && !actual) continue;
+      const rolled=summarizeMaterialAmounts(rows);
+      const suppliers=rows.map(row=>row.suppliers).filter(Array.isArray);
+      entries[key]={
+        cooperation:actual?.cooperation ?? rolled.cooperation,
+        saving:actual?.saving ?? rolled.saving,
+        suppliers:actual?.suppliers ?? (suppliers.length ? [...new Set(suppliers.flat())] : null)
+      };
+    }
+    years.push({year,entries,target:annual.annualSavingTarget ?? supplierSavingTarget(monthly)});
   }
-  const groups = materialAmountGroups.map(group=>({
-    ...group, cumulative:summarize(reports,group.key), current:summarize(selected,group.key)
-  }));
-  // 单位按全量月报决定，切换周期时累计数值与单位都保持不变。
-  const entries = reports.flatMap(({entries})=>Object.values(entries));
-  const unit = imported && (!groups.some(g=>g.cumulative.total.cooperation>=1000000) ||
-    entries.some(row=>[row.cooperation,row.saving,row.target,row.saving-row.target]
-      .some(n=>Number.isFinite(n) && n!==0 && Math.abs(n)<10000))) ? "元" : "万元";
+  return {months,years};
+}
+
+function materialAmountPanels(data,period,range) {
+  const {months,years:reports}=materialAmountReports(data);
+  const selected=period.mode==="year" ? reports.filter(r=>r.year===Number(period.year)) :
+    months.filter(r=>r.month>=range.start.slice(0,7) && r.month<=range.cutoff.slice(0,7));
+  // 总合作按原始供应商编号跨类型去重，金额取同一批记录，展开状态不影响统计。
+  const groups=annualSupplierTypes.map(group=>{
+    const keys=group.items ? group.items.map(name=>group.key+":"+name) : [group.key];
+    const summarize=scope=>{
+      const records=keys.map(key=>scope.map(report=>report.entries[key]).filter(Boolean));
+      return {total:summarizeMaterialAmounts(records.flat()), materials:records.map(summarizeMaterialAmounts)};
+    };
+    return {...group, cumulative:summarize(reports), current:summarize(selected)};
+  });
+  const totalFor=scope=>summarizeMaterialAmounts(scope.flatMap(report=>Object.values(report.entries)));
+  const cumulative=totalFor(reports), current=totalFor(selected);
+  const target=supplierSavingTarget(selected);
+  const actual=current.saving;
+  const gap=Number.isFinite(actual) && Number.isFinite(target) ? actual-target : null;
+  // 统一金额单位，兼顾月报中不足 100 元的小额数据，切换周期时不改变累计列的单位。
+  const small=n=>Number.isFinite(n) && n!==0 && Math.abs(n)<10000;
+  const needsYuan=report=>{
+    const entries=Object.values(report.entries);
+    const value=summarizeMaterialAmounts(entries).saving;
+    return small(report.target) || small(value) ||
+      (value!=null && report.target!=null && small(value-report.target)) ||
+      entries.some(row=>small(row.cooperation) || small(row.saving));
+  };
+  const unit = !(cumulative.cooperation>=1000000) || reports.some(needsYuan) || months.some(needsYuan) ? "元" : "万元";
   const show = (n,kind)=>n==null ? "—" : kind==="suppliers" ? $(n) :
     (kind==="gap" && n>0?"+":"")+$(n/(unit==="元"?100:1000000),2);
   const exact = (n,kind)=>n==null ? "未填报" : kind==="suppliers" ? $(n)+" 家" : $(n/100,2)+" 元";
-  const label = period.mode==="year" ? period.year+"年" : supplierKpiPeriodLabel(period);
-  const periodTitle = period.mode==="year" ? label : period.year+"年"+(period.mode==="quarter"?" ":"")+label;
+  const periodTitle = period.year+"年"+(period.mode==="month" ? period.value+"月" :
+    period.mode==="quarter" ? "Q"+period.value : "");
+  const periodShort = period.mode==="year" ? periodTitle : supplierKpiPeriodLabel(period);
+  const suffix = key=>key==="suppliers"?"家":unit;
   const tone = (value,key)=>value==null?"is-missing":key!=="gap"?"":value>0?"is-ahead":value<0?"is-behind":"is-even";
-  const kpi = (text,key,value,isCurrent=false)=>`<div class="${isCurrent?"sp-money-period":""}">${text}
-    <strong ${isCurrent?"data-period-total":"data-total"}="${key}" class="${tone(value,key)}"
-      title="${exact(value,key)}">${show(value,key)}${value==null?"":`<small>${key==="suppliers"?"家":unit}</small>`}</strong></div>`;
-  const baseFields=["suppliers","cooperation","saving"];
-  const cell = (row,scope,key)=>`<div role="cell" data-scope="${scope}" data-amount="${key}" title="${exact(row[key],key)}"
-      class="${tone(row[key],key)}">${show(row[key],key)}</div>`;
-  function panel(group) {
-    const {metric,cumulative,current}=group;
-    // 汇总和分物料明细只对集采展示降本目标和差额。
-    const showTargets=group.key==="central";
-    const fields={cumulative:baseFields,current:showTargets?[...baseFields,"target","gap"]:baseFields};
-    const labels={suppliers:metric+"家数",cooperation:metric+"金额",saving:"降本金额",target:"降本目标值",gap:"降本差额"};
-    const columns=Object.entries(fields).flatMap(([scope,keys])=>keys.map(key=>({
-      scope,key,name:scope==="current" && key==="saving"?"降本实际值":labels[key]
-    })));
-    const heading=group.heading || group.name;
-    const headingId="sp-money-title-"+group.key;
-    return `<section class="sp-money-block" aria-labelledby="${headingId}">
-      <div class="sp-money-head">
-        <h4 id="${headingId}" class="scp-panel-title">${heading}<button type="button" class="metric-help" aria-label="查看${heading}口径" data-metric-rule="${heading}" data-scp-money-help="${group.key}"></button></h4>
-        <button type="button" class="link sp-money-download" data-money-template="${group.key}" aria-label="下载${heading}模板">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg>下载模板
-        </button>
-        <span>金额单位 ${unit}</span>
-      </div>
-      <div class="sp-money-panel" data-money-group="${group.key}" data-metric-help-disabled>
-        <div class="sp-money-summary">
-          <div class="sp-money-totals">
-            <span class="sp-money-scope">${partnerGlyph('<path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/>')}累计</span>
-            ${kpi(metric+"供应商总数","suppliers",cumulative.total.suppliers)}
-            ${kpi("总"+metric+"金额","cooperation",cumulative.total.cooperation)}
-            ${kpi("总降本金额","saving",cumulative.total.saving)}
-          </div>
-          <div class="sp-money-results">
-            <span class="sp-money-scope">${partnerGlyph('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>')}${periodTitle}</span>
-            ${kpi("降本实际值","saving",current.total.saving,true)}
-            ${showTargets ? kpi("降本目标值","target",current.total.target,true)
-              + kpi("降本差额","gap",current.total.gap,true) : ""}
-          </div>
-        </div>
-        <div class="sp-money-detail" role="table" aria-label="${heading}分物料统计，金额单位${unit}">
-          <div class="sp-money-grid">
-            <div role="row" class="sp-money-groups"><span role="columnheader" aria-rowspan="2">物料</span>
-              <span role="columnheader" aria-colspan="3">累计</span><span role="columnheader" aria-colspan="${fields.current.length}">${periodTitle}</span></div>
-            <div role="row" class="sp-money-labels">${columns.map(({scope,name})=>
-              `<span role="columnheader" data-scope="${scope}">${name}</span>`).join("")}</div>
-            ${materialAmountItems.map((name,index)=>`<div role="row" data-money-material="${h(name)}"><span role="rowheader">${h(name)}</span>
-              ${columns.map(({scope,key})=>cell(group[scope].materials[index],scope,key)).join("")}</div>`).join("")}
-          </div>
-        </div>
-      </div>
-    </section>`;
+  const kpi=(text,key,value,isCurrent=false)=>{
+    const reading=show(value,key);
+    return `<div class="sp-money-kpi"><dt>${text}</dt><dd>
+      <strong ${isCurrent?"data-period-total":"data-total"}="${key}" class="${tone(value,key)}"
+        title="${exact(value,key)}"><span>${reading}</span>${value==null?"":`<small>${suffix(key)}</small>`}</strong>
+    </dd></div>`;
+  };
+  // 进度条只用于展示，百分比保留实际达成率，未填报或零目标不计算。
+  const rate=Number.isFinite(actual) && Number.isFinite(target) && target>0 ? actual/target*100 : null;
+  const progress=rate===null ? "" : `<span class="sp-saving-progress ${rate>=100?"is-met":""}">
+    <span class="sp-saving-track" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,rate))}%"></i></span>
+    <span>达成率 <b>${$(rate,1)}%</b></span>
+  </span>`;
+  const fields=["suppliers","cooperation","saving"];
+  const cells=(cumulative,current)=>[["cumulative",cumulative],["current",current]].map(([scope,stats])=>
+    fields.map(key=>`<td data-scope="${scope}" data-amount="${key}" ${key==="suppliers"?`data-period="${scope==="current"?periodShort:"累计"}"`:""} title="${exact(stats[key],key)}"
+      class="${tone(stats[key])}"><span class="sp-money-value">${show(stats[key],key)}${stats[key]==null?"":`<small>${suffix(key)}</small>`}</span></td>`).join("")).join("");
+  const help=(key,name)=>`<button type="button" class="metric-help" data-manual-metric-help
+    aria-label="查看${name}口径" data-metric-rule="${name}" data-scp-money-help="${key}"></button>`;
+  const icons={
+    central:'<path d="M12 2 2.5 7v10l9.5 5 9.5-5V7L12 2Zm0 20V12M2.5 7l9.5 5 9.5-5M7 4.6l9.6 5.1v4.6"/>',
+    admission:'<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>',
+    other:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'
+  };
+  function typeRows(group) {
+    const {key,name,items,cumulative,current}=group;
+    const open=expandedSupplierMaterials.has(key);
+    const caption=`<span class="sp-type-icon">${partnerGlyph(icons[key])}</span>${name}`;
+    const title=items ? `<button type="button" class="sp-type-name" data-money-toggle="${key}"
+        aria-controls="sp-items-${key}" aria-expanded="${open}" aria-label="${name}物料明细">
+        ${partnerGlyph('<path d="m9 6 6 6-6 6"/>')}${caption}</button>` : `<span class="sp-type-name">${caption}</span>`;
+    const rows=items ? `<tbody id="sp-items-${key}" class="sp-type-items" aria-label="${name}物料明细" ${open?"":"hidden"}>
+      ${items.map((item,index)=>`<tr class="sp-money-row" data-money-material="${h(item)}">
+        <th scope="row"><span>${h(item)}</span></th>${cells(cumulative.materials[index],current.materials[index])}</tr>`).join("")}
+    </tbody>` : "";
+    return `<tbody data-money-group="${key}"><tr class="sp-money-row" data-money-type="${name}">
+      <th scope="row"><div class="sp-type-head">${title}${help(key,name)}
+      </div></th>${cells(cumulative.total,current.total)}</tr></tbody>${rows}`;
   }
-  return `<div class="sp-material-money">${groups.map(panel).join("")}</div>`;
+  const allOpen=materialAmountGroups.every(group=>expandedSupplierMaterials.has(group.key));
+  return `<section class="sp-material-money" data-money-group="total" aria-labelledby="sp-money-title-total">
+    <div class="scp-resource-heading sp-money-head">
+      <h4 id="sp-money-title-total" class="scp-panel-title">合作供应商降本统计${help("total","合作供应商降本统计")}</h4>
+      <button type="button" class="btn" data-material-summary-import="annual" title="导入月度或年度合作实际和降本目标" aria-haspopup="dialog">导入数据</button>
+      <span>金额单位 ${unit}</span>
+    </div>
+    <div class="scp-secondary-panel sp-money-panel">
+      <div class="sp-money-summary" data-metric-help-disabled>
+        <div class="sp-money-totals" role="group" aria-labelledby="sp-money-cumulative">
+          <div class="sp-money-heading">
+            <span class="sp-money-scope" id="sp-money-cumulative">${partnerGlyph('<path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/>')}累计合作统计</span>
+          </div>
+          <dl>
+            ${kpi("合作供应商总数","suppliers",cumulative.suppliers)}
+            ${kpi("合作金额","cooperation",cumulative.cooperation)}
+            ${kpi("总降本金额","saving",cumulative.saving)}
+          </dl>
+        </div>
+        <div class="sp-money-results" role="group" aria-labelledby="sp-money-annual">
+          <div class="sp-money-heading">
+            <span class="sp-money-scope" id="sp-money-annual">${partnerGlyph('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 9-9M18 3h3v3"/>')}${periodTitle}降本进度</span>
+            ${progress}
+          </div>
+          <dl>
+            ${kpi("实际值","saving",actual,true)}
+            ${kpi("目标值","target",target,true)}
+            ${kpi("差额","gap",gap,true)}
+          </dl>
+        </div>
+      </div>
+      <div class="sp-money-detail" data-metric-help-disabled>
+        <table class="sp-money-grid" aria-label="各类供应商及物料实际值，金额单位${unit}">
+          <colgroup><col class="sp-col-name"></colgroup><colgroup span="3"></colgroup>
+          <colgroup><col span="3" class="sp-col-year"></colgroup>
+          <thead>
+            <tr class="sp-money-groups"><th rowspan="2" scope="col"><div class="sp-type-heading">供应商类型 / 物料
+              <button type="button" data-money-toggle="all" aria-controls="sp-items-central sp-items-admission"
+                aria-expanded="${allOpen}">
+                  <span>${allOpen?"全部收起":"全部展开"}</span>${partnerGlyph('<path d="m6 9 6 6 6-6"/>')}
+                </button></div></th>
+              <th scope="colgroup" colspan="3">累计</th><th scope="colgroup" colspan="3">${periodTitle}</th></tr>
+            <tr class="sp-money-labels">${["cumulative","current"].map(scope=>
+              ["合作家数","合作金额",scope==="current"?"降本实际值":"降本金额"].map(name=>
+                `<th scope="col" data-scope="${scope}">${name}</th>`).join("")).join("")}</tr>
+          </thead>
+          ${groups.map(typeRows).join("")}
+        </table>
+      </div>
+    </div>
+  </section>`;
+}
+
+function toggleSupplierMaterials(button) {
+  const table=button.closest(".sp-money-grid");
+  const key=button.dataset.moneyToggle;
+  const expand=button.getAttribute("aria-expanded")!=="true";
+  for (const group of materialAmountGroups) {
+    if (key!=="all" && key!==group.key) continue;
+    if (expand) expandedSupplierMaterials.add(group.key);
+    else expandedSupplierMaterials.delete(group.key);
+    table.querySelector(`[data-money-toggle="${group.key}"]`).setAttribute("aria-expanded",String(expand));
+    table.querySelector("#sp-items-"+group.key).hidden=!expand;
+  }
+  const all=table.querySelector('[data-money-toggle="all"]');
+  const allOpen=materialAmountGroups.every(group=>expandedSupplierMaterials.has(group.key));
+  all.setAttribute("aria-expanded",String(allOpen));
+  all.querySelector("span").textContent=allOpen?"全部收起":"全部展开";
 }
 
 function supplierTierSummary(kind) {
@@ -12759,7 +13045,7 @@ function supplierTierSummary(kind) {
     ${renderMetric("newCooperation","新合作",stats.newCooperation)}
     ${renderMetric("disabled","已淘汰",stats.disabled)}
   </div>`;
-  return kind==="material" ? `<div data-tier-summary="material">${summary}${materialAmountPanels(data,range,period)}</div>` : summary;
+  return kind==="material" ? `<div data-tier-summary="material">${summary}${materialAmountPanels(data,period,range)}</div>` : summary;
 }
 
 // 原型按供应商编号关联现有产品档案的 sourceRow。正式导入以同类型、同合作年度覆盖。
@@ -13101,7 +13387,7 @@ function supplierTierHeading(kind) {
   const title = supplierTiers[kind] + "状态数据";
   return `<div class="scp-section-heading ${machine ? "scp-machine-heading" : "scp-material-section-heading"}" id="scp-heading-${kind}">
     <h3 class="${machine ? "scp-machine-title" : "scp-material-title"}">${title}<button type="button" class="metric-help" aria-label="查看${title}口径" data-metric-rule="${title}" ${machine ? "data-scp-primary-help" : "data-scp-material-summary-help"}></button></h3>
-    ${machine ? "" : '<button type="button" class="btn" data-st-material-targets>配置目标</button><button type="button" class="btn" data-material-summary-import aria-haspopup="dialog">导入数据</button>'}
+    ${machine ? "" : '<button type="button" class="btn" data-st-material-targets>配置目标</button><button type="button" class="btn" data-scp-import-strategic="secondary" title="前往供应商导入，维护二级供应商名单">导入数据</button>'}
     <div class="scp-tier-actions${machine ? " scp-machine-actions" : ""}">
       <div class="scp-total-controls" data-summary-tier="${kind}">${supplierSummaryPeriod(kind)}</div>
     </div>
@@ -13783,7 +14069,7 @@ function fee(stats,period,materials=pr) {
 l(fee,"scpMaterialCells");function hee(){
   const target = materialRootTarget(Te.materialPeriod.year);
   const e=mi(Te.materialPeriod),t=Te.sorts.materialSummary,a="<tr><th data-up-basic>一级类目</th><th data-up-basic>品牌</th>"+pr.map(n=>Nm(n,n,t,an("materialSummary"))).join("")+"<th data-up-basic>操作</th>",r=Fy.map(n=>{
-  const i=es.map(([s])=>({brand:s,counts:Object.fromEntries(pr.map(o=>[o,e.future?null:Yh({kind:"material",category:n,brand:s,material:o},"newAdmitted",e).length]))}));return _h(i,t,(s,o)=>s.counts[o]).map(({brand:s,counts:o},d)=>`<tr data-scp-material-summary="${h(n)}" data-scp-summary-brand="${h(s)}">${d?"":`<td class="scp-material-summary-category" rowspan="${i.length}">${h(n)}</td>`}<td class="scp-material-summary-brand">${h(s)}</td>${pr.map(p=>`<td data-scp-summary-material="${p}">${scpAdmissionPair(o[p],target,e.future)}</td>`).join("")}${d?"":`<td class="scp-material-summary-operation" rowspan="${i.length}"><button type="button" class="link" data-scp-material-view="${h(n)}" aria-label="查看${h(n)}核心件供应商准入明细">查看</button></td>`}</tr>`).join("")}).join("");return`<div class="scp-material-scroll" id="scp-material-merged-scroll"><table class="scp-table scp-material-summary-table" data-column-key="scp-material-category-brand-count-v5"><colgroup><col style="width:12%"><col style="width:12%">${pr.map(()=>'<col style="width:11%">').join("")}<col style="width:10%"></colgroup><thead>${a}</thead><tbody>${r}</tbody></table></div>`}l(hee,"scpMaterialGrid");function Fz(){return`<section class="scp-card scp-material-card" aria-label="分品类核心件供应商准入"><div class="scp-chart-heading scp-material-table-heading"><h4 class="scp-panel-title">分品类核心件供应商准入<button type="button" class="metric-help" aria-label="查看分品类核心件供应商准入口径" data-metric-rule="同品牌、同一级类目、同核心零部件的年度新增准入供应商按家去重。所有一级类目、品牌和核心零部件均使用当年的一级类目统一目标。"></button></h4><span class="scp-admission-caption">${Te.materialPeriod.year}年新增准入 · 实际 / 目标（家）</span></div>${hee()}</section>`}l(Fz,"scpMaterialCard");function bee(){return`${supplierTierHeading("material")}<div class="scp-material-layout">${ree()}${Fz()}</div>`}l(bee,"scpMaterialTable");function xee(){
+  const i=es.map(([s])=>({brand:s,counts:Object.fromEntries(pr.map(o=>[o,e.future?null:Yh({kind:"material",category:n,brand:s,material:o},"newAdmitted",e).length]))}));return _h(i,t,(s,o)=>s.counts[o]).map(({brand:s,counts:o},d)=>`<tr data-scp-material-summary="${h(n)}" data-scp-summary-brand="${h(s)}">${d?"":`<td class="scp-material-summary-category" rowspan="${i.length}">${h(n)}</td>`}<td class="scp-material-summary-brand">${h(s)}</td>${pr.map(p=>`<td data-scp-summary-material="${p}">${scpAdmissionPair(o[p],target,e.future)}</td>`).join("")}${d?"":`<td class="scp-material-summary-operation" rowspan="${i.length}"><button type="button" class="link" data-scp-material-view="${h(n)}" aria-label="查看${h(n)}核心件供应商准入明细">查看</button></td>`}</tr>`).join("")}).join("");return`<div class="scp-material-scroll" id="scp-material-merged-scroll"><table class="scp-table scp-material-summary-table" data-column-key="scp-material-category-brand-count-v5"><colgroup><col style="width:12%"><col style="width:12%">${pr.map(()=>'<col style="width:11%">').join("")}<col style="width:10%"></colgroup><thead>${a}</thead><tbody>${r}</tbody></table></div>`}l(hee,"scpMaterialGrid");function Fz(){return`<section id="scp-category-admission" class="scp-card scp-material-card" aria-label="分品类核心件供应商准入"><div class="scp-resource-heading scp-chart-heading scp-material-table-heading"><h4 class="scp-panel-title">分品类核心件供应商准入<button type="button" class="metric-help" aria-label="查看分品类核心件供应商准入口径" data-metric-rule="同品牌、同一级类目、同核心零部件的年度新增准入供应商按家去重。所有一级类目、品牌和核心零部件均使用当年的一级类目统一目标。"></button></h4><span class="scp-admission-caption">${Te.materialPeriod.year}年新增准入 · 实际 / 目标（家）</span></div><div class="scp-secondary-panel">${hee()}</div></section>`}l(Fz,"scpMaterialCard");function bee(){return`${supplierTierHeading("material")}<div class="scp-material-layout">${ree()}${Fz()}</div>`}l(bee,"scpMaterialTable");function xee(){
   const categories = Sa.filter(category => ye(Te.categoryChain, qt(category)));
   const e={period:{...Te.categoryPeriod},query:"",categoryIds:new Set(Te.categoryIds),status:"all",page:1,sort:an("categoryList")};V("三级类目列表",'<article class="scp-drawer" data-scp-drawer="categories"><div class="scp-category-list-controls"></div><div class="scp-member-results"></div><div class="scp-member-pages"></div></article>',!1,"");const t=b("#dialogbody>.scp-drawer"),a=t.querySelector(".scp-category-list-controls"),r=t.querySelector(".scp-member-results");function s(){const d=l((p,c,m)=>`<label>${c}<select data-scp-category-filter="${p}" aria-label="${c}">${m.map(([u,g])=>`<option value="${u}" ${e[p]===u?"selected":""}>${g}</option>`).join("")}</select></label>`,"select");a.innerHTML=`<div class="scp-member-filters ui-business-filters">${scpCategoryField("list")}<label class="ui-search-field"><input type="search" data-scp-category-search aria-label="搜索三级类目列表" placeholder="搜索类目名称" value="${h(e.query)}"></label>${d("status","目标达成",[["all","全部"],["warning","预警"],["met","已达标"]])}<button type="button" class="link" data-scp-category-reset>重置</button></div>`;for(const p of a.querySelectorAll("label"))Jf(p);bindScpCategoryField(a.querySelector(".scp-catalog"),e,()=>{e.page=1;o()})}l(s,"paintControls");function o(){const d=mi(e.period),p=ui(e.period.year),c=e.query.trim().toLocaleLowerCase();let m=categories.filter(g=>(!e.categoryIds.size||e.categoryIds.has(g.id))&&g.path.toLocaleLowerCase().includes(c)).map(g=>({category:g,stats:yc({kind:"machine",categoryId:g.id},d)}));e.status!=="all"&&(m=m.filter(g=>!d.future&&(scpReserveBelowTarget(g.stats,p)===(e.status==="warning")))),m=_h(m,e.sort,(g,f)=>g.stats[f]),e.page=Math.min(e.page,Math.max(1,Math.ceil(m.length/E(t.querySelector(".scp-member-pages")))));const u=m.slice((e.page-1)*E(t.querySelector(".scp-member-pages")),e.page*E(t.querySelector(".scp-member-pages"))).map(({category:g,stats:f})=>`<tr data-scp-category-list-row="${g.id}"><td>${h(g.name)}</td><td>${h(g.category)}</td><td>${h(g.group)}</td>${scpReserveCells(g.id,f,d,p)}</tr>`).join("");r.innerHTML=By(`<tr><th data-up-basic>三级类目</th><th data-up-basic>一级类目</th><th data-up-basic>二级类目</th>${[["admitted","总准入"],["cooperated","总合作"],["newAdmitted",String(e.period.year).slice(-2)+"年新增准入"],["newCooperation",String(e.period.year).slice(-2)+"年新合作"]].map(([g,f])=>Nm(g,f,e.sort,an("categoryList"))).join("")}</tr>`,u,"scp-category-list-table"),Gs(t,e.sort),r.scrollTop=0,wt(t.querySelector(".scp-member-pages"),m.length,e.page,g=>{e.page=g,o()})}l(o,"paint"),t.oninput=d=>{d.target.matches("[data-scp-category-search]")&&(e.query=d.target.value,e.page=1,o())},t.onchange=d=>{const p=d.target;p.dataset.scpCategoryFilter&&(e[p.dataset.scpCategoryFilter]=p.value,e.page=1,o())},t.onclick=d=>{const p=d.target.closest("button");if(p){p.hasAttribute("data-scp-category-reset")?(Object.assign(e,{query:"",categoryIds:new Set(),status:"all",page:1,sort:an("categoryList")}),s(),o()):p.dataset.rpSort&&(Mn(e.sort,p.dataset.rpSort,an("categoryList")),e.page=1,o(),r.querySelector(`[data-rp-sort="${p.dataset.rpSort}"]`)?.focus({preventScroll:!0}))}},s(),o()}l(xee,"scpOpenCategories");function Uz(e,{brand:t="all",material:a="all"}={}){const r={category:e,query:"",brand:t,material:a,period:{...Te.materialPeriod},sort:an("materials"),page:1},n=mi(r.period);V(t==="all"?"分品类核心件供应商准入":"分品牌核心件供应商准入",`<article class="scp-drawer" data-scp-drawer="material-list"><div class="scp-material-tabs"></div><div class="scp-material-filters ui-business-filters"><label class="ui-search-field scp-material-search"><input type="search" data-scp-material-search aria-label="搜索三级类目" placeholder="搜索三级类目"></label><label class="unified-input-group"><span class="unified-field-name">品牌</span><select data-scp-material-brand aria-label="品牌" data-pf-multiple data-pf-label="品牌"><option value="all">全部</option>${es.map(([m])=>`<option value="${h(m)}">${h(m)}</option>`).join("")}</select></label><label class="unified-input-group"><span class="unified-field-name">核心部件</span><select data-scp-material-component aria-label="核心部件" data-pf-multiple data-pf-label="核心部件"><option value="all">全部</option>${pr.map(m=>`<option value="${h(m)}">${h(m)}</option>`).join("")}</select></label></div><div class="scp-member-results"></div><div class="scp-material-pages"></div></article>`,!1,n.start+" — "+n.cutoff);const i=b("#dialogbody>.scp-drawer"),s=i.querySelector(".scp-material-tabs"),o=i.querySelector(".scp-member-results"),d=i.querySelector(".scp-material-pages"),p="scp-material-list";function c(m=!0){m&&(r.page=1),s.innerHTML=Hz(r.category,!0);const u=new Map,g=r.query.trim().toLocaleLowerCase(),f=pr.filter(C=>ye(r.material,C));for(const C of gee(n))(r.category==="all"||C.category.category===r.category)&&C.category.name.toLocaleLowerCase().includes(g)&&ye(r.brand,C.brand)&&(u.has(C.category.id)||u.set(C.category.id,[]),u.get(C.category.id).push(C));const x=[...u.values()].flatMap(C=>_h(C,r.sort,(A,M)=>A.stats[M])),y=E(p);r.page=Math.max(1,Math.min(r.page,Math.ceil(x.length/y)||1));const w=new Map;for(const C of x.slice((r.page-1)*y,r.page*y))w.has(C.category.id)||w.set(C.category.id,[]),w.get(C.category.id).push(C);const k=[...w.values()],v="<tr><th data-up-basic>三级类目</th><th data-up-basic>品牌</th>"+f.map(C=>Nm(C,C,r.sort,an("materials"))).join("")+"</tr>",S=k.map(C=>C.map(({brand:A,category:M,stats:L},P)=>`<tr class="scp-material-row" data-scp-brand-row="${h(A)}" data-scp-category-row="${M.id}">${P?"":`<td class="scp-material-category-cell" rowspan="${C.length}" title="${h(M.path)}"><span class="scp-material-category">${h(M.name)}</span><small>${h(M.category+" / "+M.group)}</small></td>`}<td class="scp-material-brand-cell">${h(A)}</td>${fee(L,n,f)}</tr>`).join("")).join(""),j=r.query.trim()||Be(r.brand).length?"没有符合筛选条件的数据":"暂无核心件供应商准入数据";o.innerHTML=By(v,S||`<tr><td colspan="${f.length+2}" class="empty">${j}</td></tr>`,"scp-material-table scp-material-detail-table"+(f.length<pr.length?" has-material-filter":"")),o.querySelector("table").style.setProperty("--scp-detail-material-count",f.length),Gs(i,r.sort),wt(d,x.length,r.page,C=>{r.page=C,c(!1)},p),b("#dialogbody").scrollTop=0}l(c,"paint"),i.oninput=m=>{m.target.hasAttribute("data-scp-material-search")&&(r.query=m.target.value,c())},i.onchange=m=>{m.target.hasAttribute("data-scp-material-brand")&&(r.brand=dt(m.target),c()),m.target.hasAttribute("data-scp-material-component")&&(r.material=dt(m.target),r.sort.key&&!ye(r.material,r.sort.key)&&(r.sort=an("materials")),c())},i.onclick=m=>{const u=m.target.closest("[data-scp-category-tab]");if(u){r.category=u.dataset.scpCategoryTab,c(),s.querySelector('[aria-selected="true"]')?.focus({preventScroll:!0});return}const g=m.target.closest("[data-rp-sort]");g&&(Mn(r.sort,g.dataset.rpSort,an("materials")),c(),o.querySelector(`[data-rp-sort="${g.dataset.rpSort}"]`)?.focus({preventScroll:!0}))},si(i,{controlled:!0}),ka(i.querySelector("[data-scp-material-brand]"),r.brand),ka(i.querySelector("[data-scp-material-component]"),r.material),c()}l(Uz,"scpOpenMaterialCategory");const yee=Fa;Fa=l(function(e,t){const a=e.querySelector(":scope>.scp-drawer");if(!a)return yee(e,t);const r=["categories","material-list"].includes(a.dataset.scpDrawer);return{root:a,entries:[...a.children].map(n=>({node:n,key:"shared"})),tabs:r?[]:[{key:"members",label:"类目储备"}],activeKey:r?"base":"members"}},"drawerProfile");function Hz(e,t=!1,roots=Fy){return`<div class="scp-category-tabs" role="tablist" aria-label="一级类目">${(t?["all",...roots]:roots).map(a=>`<button type="button" role="tab" aria-selected="${a===e}" data-scp-category-tab="${h(a)}">${a==="all"?"全部":h(a)}</button>`).join("")}</div>`}l(Hz,"scpCategoryTabs"),Sr=Mi("suppliers",mee);function Fd(e=null){const t=b("#suppliergrid"),a=document.activeElement,r=a?.dataset.scpQuery,n=r?a.selectionStart:null;let i="";if(a?.dataset.scpChain)i=`[data-scp-chain="${a.dataset.scpChain}"][aria-pressed="true"]`;a?.dataset.scpSort&&(i=`[data-scp-sort="${a.dataset.scpSort}"][data-rp-sort="${a.dataset.rpSort}"]`);const s=a?.closest("[data-scp-period]");if(s){const p=a.hasAttribute("data-scp-quarter")?"[data-scp-quarter]":a.hasAttribute("data-scp-mode")?`[data-scp-mode="${a.dataset.scpMode}"]`:"[data-scp-year]";i=`[data-scp-period="${s.dataset.scpPeriod}"] ${p}`}const o=".scp-card-scroll,.scp-material-scroll",d=[...t.querySelectorAll(o)].map(p=>({node:p,left:p.scrollLeft,top:p.scrollTop}));if(Sr(e),[...t.querySelectorAll(o)].forEach((p,c)=>{const m=d[c];!m||p===m.node||(m.left&&(p.scrollLeft=m.left),m.top&&(p.scrollTop=m.top))}),r){const p=t.querySelector(`[data-scp-query="${r}"]`);p?.focus({preventScroll:!0});try{p?.setSelectionRange(n,n)}catch{}}else i&&t.querySelector(i)?.focus({preventScroll:!0})}l(Fd,"scpRepaint"),b("#suppliergrid").addEventListener("input",e=>{if(e.target.dataset.scpQuery==="project"){Te.projectQuery=e.target.value;Fd("projects")}}),b("#suppliergrid").addEventListener("change",e=>{
   const t=e.target.closest("[data-scp-period]");if(!t||!e.target.matches("[data-scp-year],[data-scp-quarter]"))return;if(t.dataset.scpPeriod==="material"){yS(Te.materialPeriod,e.target.hasAttribute("data-scp-quarter")?"quarter":"year",e.target.value);Fd()}}),b("#suppliergrid").addEventListener("click",e=>{
@@ -13869,10 +14155,11 @@ function openSupplierTargets(kind) {
   ml(Vz);
 }
 b("#suppliergrid").addEventListener("click", event => {
+  const toggle=event.target.closest("[data-money-toggle]");
+  if (toggle) return toggleSupplierMaterials(toggle);
   if (event.target.closest("[data-st-material-targets]")) openSupplierTargets("material");
-  const template=event.target.closest("[data-money-template]");
-  if (template) downloadMaterialTemplate(template.dataset.moneyTemplate,supplierSummaryPeriods.material.year);
-  if (event.target.closest("[data-material-summary-import]")) openMaterialSummaryImport();
+  const importButton=event.target.closest("[data-material-summary-import]");
+  if (importButton) openMaterialSummaryImport(importButton.dataset.materialSummaryImport || "counts");
 });
 const supplierGoalPage = b("#st-target-page");
 const supplierTierTabs = b("#st-tier-tabs");
@@ -17161,6 +17448,7 @@ window.__PB_MANAGEMENT_RUNTIME__={version:"20261117",spuDetailAction:procurement
     dashboard: procurementPersonnelPanel,
     openActivityImport: openPmActivityImport,
     openSupplierDetails: openPmSupplierDetails,
+    openSavingsDetails: openPmSavingsDetails,
     openSelectionDetails: openPmSelectionDetails,
     reloadClosure: reloadProcurementClosure,
     processTabs: pbProcessTabs,
@@ -27499,14 +27787,24 @@ if (document.documentElement.hasAttribute("data-pb-initializing")) {
   #pb-suppliers .scp-total-controls .dp-period { margin: 0; }
   #pb-suppliers #suppliergrid > .scp-machine-section .scp-section-heading,
   #pb-suppliers #suppliergrid > .scp-material-section-heading {
-    justify-content: flex-start; align-items: center; gap: 10px; margin-bottom: 10px;
+    justify-content: flex-start; align-items: center; gap: 10px; margin-bottom: 12px;
   }
-  #pb-suppliers #suppliergrid > .scp-machine-section .scp-machine-heading { column-gap: 16px; }
-  #pb-suppliers .scp-section-heading h3 { display: inline-flex; gap: 6px; align-items: center; }
+  #pb-suppliers #suppliergrid > .scp-machine-section .scp-machine-heading { column-gap: 14px; }
+  /* 状态标题用区块字号，其他模块与指标卡使用卡片字号。 */
+  #pb-suppliers #suppliergrid .scp-section-heading > h3 {
+    display:inline-flex; align-items:center; gap:6px; margin:0;
+    font-size:var(--type-section,18px); font-weight:var(--weight-heading,600);
+    color:var(--text,#203650); line-height:28px;
+  }
+  #pb-suppliers #suppliergrid .sp-money-head > h4 {
+    color:var(--text,#203650); line-height:28px;
+  }
   #pb-suppliers .scp-section-heading h3 .metric-help { margin: 0; }
   /* 供应商管理 · 合作产品供应商 */
   .scp-partner-products { grid-column:1/-1; min-width:0; font-variant-numeric:tabular-nums; }
-  #suppliergrid .scp-partner-products > .scp-resource-heading { margin:0 0 12px; display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; }
+  #suppliergrid .scp-partner-products > .scp-resource-heading,
+  #suppliergrid .sp-material-money > .scp-resource-heading,
+  #suppliergrid .scp-material-layout > section > .scp-resource-heading { margin:0 0 12px; display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; }
   #suppliergrid .scp-partner-products .metric-help { margin:0; }
   #suppliergrid .sp-drill {
     display:inline-flex; align-items:center; justify-content:center; gap:4px; padding:0; border:0; background:transparent; color:inherit;
@@ -27621,8 +27919,8 @@ if (document.documentElement.hasAttribute("data-pb-initializing")) {
   }
   @container (max-width:540px) {
     .sp-charts > section { padding:0 12px; }
-    .sp-chart-title { margin:0 -12px; padding:0 12px; }
-    .sp-chart-title b { font-size:14px; gap:5px; }
+    .sp-chart-title { margin:0 -12px; padding:6px 12px; height:auto; min-height:50px; flex-wrap:wrap; }
+    .sp-chart-title b { gap:5px; }
     .sp-charts > .sp-new-suppliers .scp-partner-group { grid-template-columns:1fr auto; gap:9px; }
     .sp-track { grid-column:1/-1; grid-row:2; }
     .sp-charts > .sp-product-grades .scp-partner-group { grid-template-columns:1fr; gap:10px; }
@@ -27662,140 +27960,229 @@ if (document.documentElement.hasAttribute("data-pb-initializing")) {
   #dialogbody .scp-partner-list .up-product-grade { flex:none; min-width:22px; padding:1px 5px; font-weight:600; }
   #dialogbody :is(.scp-partner-list,.scp-partner-suppliers) td div + div { margin-top:4px; }
   #dialogbody :is(.scp-partner-list,.scp-partner-suppliers) small { font-size:12px; color:#607692; white-space:nowrap; }
-  /* 二级供应商分物料金额，沿用一级供应商卡片的标题样式。 */
+  /* 总合作、分类型和分物料放在同一个区块，准入数据独立展示。 */
   #pb-suppliers .sp-material-money {
-    display:grid; grid-template-columns:minmax(0,1fr); gap:20px; margin:20px 0 22px;
+    --tone:46,105,222; --surface:#f5f9ff; --edge:#dbe6f7;
+    --money-pad:clamp(8px,.95cqw,16px); --annual-width:44%;
+    min-width:0; margin:16px 0 20px; container-type:inline-size;
     font-size:13px; color:var(--text,#203650); font-variant-numeric:tabular-nums;
   }
-  .sp-money-panel {
-    --tone:58,123,241; --surface:#f6faff; --edge:#d9e6fc;
-    min-width:0; border:1px solid var(--edge); border-radius:10px; overflow:hidden;
-    padding:0 18px 8px; background:white; container-type:inline-size;
-  }
-  .sp-money-panel[data-money-group="admission"] { --tone:112,98,216; --surface:#f9f8ff; --edge:#dedff7; }
-  .sp-money-block { min-width:0; }
-  #suppliergrid .sp-money-head { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; margin:0 0 10px; }
-  #suppliergrid .sp-money-head .metric-help { margin:0; }
+  #pb-suppliers .scp-secondary-panel { min-width:0; }
+  #pb-suppliers .sp-money-panel { container-type:inline-size; }
+  #suppliergrid :is(.sp-material-money,.scp-material-layout) .metric-help { margin:0; flex:none; }
   .sp-money-head > span { display:inline-flex; align-items:center; gap:6px; margin-left:auto; color:#607692; font-size:12px; }
-  .sp-money-head .sp-money-download {
-    display:inline-flex; align-items:center; gap:5px; font-size:13px; font-weight:400;
-    border:none; padding:4px; background:transparent; color:#2268df; cursor:pointer;
-  }
-  .sp-money-head .sp-money-download:hover { color:#124eaf; text-decoration:underline; }
-  .sp-money-download svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
   #scp-material-import .ui-import-template select { height:32px; min-width:136px; padding:0 10px; border:1px solid #d8e3f7; background:white; color:#234369; border-radius:5px; font:inherit; }
-  /* 两组汇总与物料明细使用同一套列轨道和内边距。 */
-  .sp-money-panel {
-    --money-cumulative-cols:.76fr 1.1fr 1.36fr 1.1fr;
-    --money-cols:var(--money-cumulative-cols) .83fr 1fr 1.15fr 1.15fr 1.1fr;
-    --money-pad:clamp(7px,.85cqw,14px);
-  }
+  /* 累计和年度各成一组，分界对齐下方明细。 */
   .sp-money-summary {
-    display:grid; grid-template-columns:var(--money-cols); margin:14px 0 12px;
-    color:var(--muted,#617795); font-size:13px; line-height:20px;
+    display:grid; grid-template-columns:minmax(0,1fr) calc(var(--annual-width) - 6px);
+    gap:12px; margin:0 0 14px; color:var(--muted,#617795); font-size:13px; line-height:20px;
   }
   .sp-money-summary > div {
-    display:grid; grid-template-columns:subgrid; align-items:center;
-    background:#f6f8fb; border-radius:7px 0 0 7px;
+    --sp-accent:#5476ad; --sp-divider:#dbe5f2;
+    min-width:0; padding:12px clamp(14px,1.3cqw,22px) 15px; border-radius:8px;
+    background:linear-gradient(105deg,#f5f8fd,#f9fbfe); border:1px solid #e3ebf6;
   }
-  .sp-money-totals { grid-column:span 4; }
   .sp-money-summary .sp-money-results {
-    grid-column:span 5; background:rgba(var(--tone),.065); border-radius:0 7px 7px 0; box-shadow:inset 1px 0 var(--edge);
+    --sp-accent:rgb(var(--tone)); --sp-divider:#d3e2fc;
+    background:linear-gradient(105deg,#eef5ff,#f6f9ff); border-color:#dbe8ff;
   }
-  .sp-money-panel[data-money-group="admission"] .sp-money-results {
-    display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between;
+  .sp-money-heading,.sp-money-scope,.sp-saving-progress {
+    display:flex; gap:8px; align-items:center; min-width:0;
   }
+  .sp-money-heading { justify-content:space-between; flex-wrap:wrap; min-height:24px; }
   .sp-money-scope {
-    display:flex; align-items:center; gap:7px; min-width:0; padding-inline:var(--money-pad);
-    color:#405777; font-size:14px; font-weight:600; white-space:nowrap;
+    font-size:var(--type-card,16px); font-weight:var(--weight-heading,600);
+    line-height:22px; color:var(--text,#203650);
   }
-  .sp-money-scope svg { width:17px; height:17px; flex:none; }
-  .sp-money-results .sp-money-scope { grid-column:span 2; color:rgb(var(--tone)); }
-  .sp-money-summary > div > div { padding:10px var(--money-pad); position:relative; min-width:0; text-align:right; }
-  .sp-money-summary > div > div + div::before {
-    content:""; position:absolute; inset:17px auto 17px 0; width:1px; background:var(--edge);
+  .sp-money-scope svg { width:18px; height:18px; color:var(--sp-accent); flex:none; }
+  .sp-money-summary dl {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:11px 0 0; padding:0;
   }
-  .sp-money-summary strong {
-    display:flex; justify-content:flex-end; flex-wrap:wrap; align-items:baseline; gap:3px; margin-top:4px; overflow-wrap:anywhere;
-    color:var(--text,#203650); font-size:clamp(17px,1.58cqw,25px); font-weight:600; line-height:1.25;
+  .sp-money-totals dl { grid-template-columns:.9fr 1.15fr 1fr; }
+  .sp-money-kpi { position:relative; min-width:0; }
+  .sp-money-kpi + .sp-money-kpi { padding-left:clamp(14px,1.9cqw,36px); }
+  .sp-money-kpi + .sp-money-kpi::before {
+    content:""; position:absolute; inset:4px auto 4px 0; width:1px; background:var(--sp-divider);
   }
-  .sp-money-summary small { font-weight:400; font-size:12px; color:var(--muted,#617795); }
-  .sp-money-results [data-period-total="saving"] { color:rgb(var(--tone)); }
-  .sp-money-panel .is-ahead { color:#09834c; }
-  .sp-money-panel .is-behind { color:#cc3046; }
-  .sp-money-panel .is-even { color:#617795; }
-  .sp-money-panel .is-missing { color:#8697af; }
+  .sp-money-kpi :is(dt,dd) { margin:0; padding:0; }
+  .sp-money-kpi dt { font-size:var(--type-body,14px); font-weight:400; color:#607692; }
+  .sp-money-kpi dd { margin-top:4px; }
+  .sp-money-kpi strong {
+    display:flex; align-items:baseline; flex-wrap:wrap; gap:0 4px; line-height:1.2;
+    color:var(--text,#203650); font-size:clamp(19px,1.65cqw,26px); font-weight:600;
+  }
+  .sp-money-kpi strong > span { overflow-wrap:anywhere; min-width:0; }
+  .sp-money-kpi small { font-weight:400; font-size:12px; color:var(--muted,#617795); }
+  .sp-money-results [data-period-total="saving"] { color:var(--sp-accent); }
+  .sp-money-results .is-ahead,.sp-saving-progress.is-met b { color:#09834c; }
+  .sp-money-results .is-behind { color:#cc3046; }
+  .sp-money-results .is-even { color:#617795; }
+  .sp-money-panel .sp-money-kpi .is-missing { color:#8697af; }
+  .sp-saving-progress { margin-left:auto; font-size:12px; white-space:nowrap; }
+  .sp-saving-progress b { color:var(--sp-accent); margin-left:2px; font-size:14px; font-weight:600; }
+  .sp-saving-track { width:clamp(64px,7.5cqw,134px); height:6px; border-radius:4px; background:#d9e5fa; }
+  .sp-saving-track i { display:block; height:100%; border-radius:inherit; background:var(--blue,#1677ff); }
+  .sp-saving-progress.is-met .sp-saving-track i { background:#18a474; }
   /* 物料明细与分品类准入表共用表头、行高和系统表格字号。 */
   #pb-suppliers :is(.sp-material-money,.scp-material-layout) {
     --admission-header:42px; --admission-line:46px; --admission-leading:1.4;
   }
-  .sp-money-detail { overflow-x:auto; scrollbar-width:thin; }
-  .sp-money-grid {
-    display:grid; min-width:880px; grid-template-columns:var(--money-cols);
-    font-size:var(--table-body-size,14px); font-weight:var(--weight-regular,400);
-    line-height:var(--admission-leading); color:#294766;
+  .sp-money-detail { max-width:100%; overflow:auto; scrollbar-width:thin; }
+  #suppliergrid .sp-money-grid {
+    --type-width:clamp(232px,18cqw,288px);
+    width:100%; min-width:920px; border-collapse:separate; border-spacing:0;
+    font-size:var(--table-body-size,14px); color:var(--text,#294766);
+    line-height:var(--admission-leading); font-variant-numeric:tabular-nums;
   }
-  .sp-money-grid [role="row"] { grid-column:1/-1; display:grid; grid-template-columns:subgrid; text-align:right; }
-  .sp-money-grid [role="row"] > * { padding:0 var(--money-pad); white-space:nowrap; display:flex; align-items:center; justify-content:flex-end; }
-  .sp-money-grid :is(.sp-money-groups,.sp-money-labels) {
-    min-height:var(--admission-header); background:#f5f8fd; color:#7d8da5; font-weight:var(--weight-medium,500);
+  .sp-money-grid .sp-col-year { width:calc(var(--annual-width) / 3); }
+  #suppliergrid .sp-money-grid :is(th,td) {
+    box-sizing:border-box; padding:0 var(--money-pad); text-align:right; white-space:nowrap;
+    vertical-align:middle; border:0; height:var(--admission-line); font-size:inherit; font-weight:400;
+    border-bottom:1px solid #e9eff8; color:inherit; background:#fff;
   }
-  .sp-money-groups { border-radius:6px 6px 0 0; }
-  .sp-money-grid .sp-money-groups > span:not(:first-child) {
-    grid-column:span 3; justify-content:center; border-bottom:1px solid var(--edge);
+  #suppliergrid .sp-money-grid thead th {
+    height:36px; font-weight:500; background:#f5f8fd; color:var(--muted,#607692);
   }
-  .sp-money-grid .sp-money-groups > span:last-child { grid-column:5 / -1; }
-  /* 本期宽度保持与汇总一致，准入明细仅分配家数、金额、降本三列。 */
-  .sp-money-panel[data-money-group="admission"] .sp-money-grid {
-    grid-template-columns:var(--money-cumulative-cols) 1.53fr 1.85fr 1.85fr;
-    min-width:700px;
+  #suppliergrid .sp-money-grid th[rowspan], #suppliergrid .sp-money-grid tbody th {
+    width:var(--type-width); text-align:left; position:sticky; left:0; z-index:1;
   }
-  .sp-money-grid .sp-money-groups > span:first-child {
-    grid-area:1 / 1; justify-content:flex-start; height:calc(2 * var(--admission-header));
-    margin-bottom:calc(-1 * var(--admission-header)); z-index:1;
+  #suppliergrid .sp-money-grid th[rowspan] { border-radius:6px 0 0; }
+  #suppliergrid .sp-money-groups th[colspan] { text-align:center; border-bottom:1px solid var(--edge); }
+  #suppliergrid .sp-money-grid [data-scope="current"] { background:#fafcff; }
+  #suppliergrid .sp-money-grid :is(.sp-money-groups th:last-child,.sp-money-labels th[data-scope="current"]) {
+    background:#edf4ff;
   }
-  .sp-money-grid .sp-money-groups > span:last-child,
-  .sp-money-grid .sp-money-labels > [data-scope="current"] { background:rgba(var(--tone),.055); }
-  .sp-money-grid .sp-money-groups > span:last-child { color:rgb(var(--tone)); border-radius:0 6px 0 0; }
-  .sp-money-labels > span:first-child { grid-column:2; }
-  .sp-money-grid [data-money-material] { min-height:var(--admission-line); border-bottom:1px solid #edf1f7; }
-  .sp-money-grid [data-money-material]:last-child { border:0; }
-  .sp-money-grid [data-money-material] [role="rowheader"] { justify-content:flex-start; }
-  .sp-money-grid [data-money-material] [data-scope="current"] { background:rgba(var(--tone),.025); }
-  .sp-money-grid [data-money-material]:hover { background:var(--surface); }
-  @media (max-width:655px) {
-    .sp-money-head > span { flex-basis:100%; margin-left:0; }
+  #suppliergrid .sp-money-grid .sp-money-groups th:last-child {
+    color:rgb(var(--tone)); border-radius:0 6px 0 0; font-weight:600;
   }
-  @container (max-width:990px) {
-    .sp-money-summary { grid-template-columns:1fr; gap:6px; }
-    .sp-money-summary .sp-money-totals, .sp-money-summary .sp-money-results {
-      grid-column:1; grid-template-columns:1.17fr 1fr 1.3fr 1fr; border-radius:6px; box-shadow:none;
+  #suppliergrid .sp-money-grid [data-money-type] > * { height:56px; font-weight:500; }
+  .sp-money-value { font-variant-numeric:tabular-nums; min-width:0; }
+  .sp-money-value small { display:inline-block; margin-left:3px; color:var(--muted,#617795); font-size:12px; font-weight:400; white-space:nowrap; }
+  #suppliergrid .sp-money-grid [data-money-type] td[data-scope="current"][data-amount="saving"] {
+    font-weight:600; color:rgb(var(--tone));
+  }
+  #suppliergrid .sp-money-grid tbody .sp-money-row td.is-missing { color:#8697af; font-weight:400; }
+  #suppliergrid .sp-money-grid tbody:last-child tr:last-child > * { border-bottom:none; }
+  #suppliergrid .sp-money-grid .sp-money-row:hover > * { background:var(--surface); }
+  .sp-type-heading, .sp-type-head, .sp-type-name { display:flex; align-items:center; gap:7px; }
+  .sp-type-heading { justify-content:flex-start; gap:10px; flex-wrap:wrap; }
+  #suppliergrid .sp-money-grid [data-money-toggle] {
+    margin:0; padding:0; border:0; border-radius:4px; background:none; color:var(--blue,#1677ff);
+    cursor:pointer; font:inherit; font-size:13px; font-weight:400; min-height:32px;
+  }
+  #suppliergrid .sp-money-grid .sp-type-name { color:var(--text,#203650); font-size:14px; font-weight:600; }
+  #suppliergrid .sp-money-grid [data-money-toggle]:hover { color:#125fdb; }
+  #suppliergrid .sp-money-grid button:focus-visible { outline:2px solid var(--blue,#1677ff); outline-offset:2px; }
+  #suppliergrid .sp-money-grid [data-money-toggle="all"] {
+    display:inline-flex; align-items:center; gap:3px; padding:0 6px; min-height:28px; white-space:nowrap;
+  }
+  #suppliergrid .sp-money-grid [data-money-toggle="all"]:hover { background:#e7f0ff; }
+  .sp-type-heading button svg { width:14px; height:14px; stroke-width:2; }
+  .sp-type-heading button[aria-expanded="true"] svg { transform:rotate(180deg); }
+  .sp-type-name > svg { width:15px; height:15px; color:#617795; }
+  .sp-type-name[aria-expanded="true"] > svg { transform:rotate(90deg); color:var(--blue,#1677ff); }
+  span.sp-type-name { padding-left:22px; }
+  .sp-type-icon {
+    --ink:46,114,235; width:28px; height:28px; color:rgb(var(--ink)); background:rgba(var(--ink),.095);
+    display:inline-grid; place-items:center; border-radius:7px; flex:none;
+  }
+  [data-money-group="admission"] .sp-type-icon { --ink:112,98,216; }
+  [data-money-group="other"] .sp-type-icon { --ink:18,146,145; }
+  .sp-type-icon svg { width:17px; height:17px; }
+  .sp-money-grid .sp-type-items[hidden] { display:none; }
+  #suppliergrid .sp-money-grid .sp-type-items :is(td,th) { color:#506784; height:42px; }
+  .sp-type-items th span {
+    display:flex; align-items:center; position:relative; padding-left:61px; min-height:42px;
+  }
+  .sp-type-items th span::before, .sp-type-items th span::after {
+    content:""; position:absolute; left:35px; background:#c7d9f2;
+  }
+  .sp-type-items th span::before { width:1px; inset-block:-1px; }
+  .sp-type-items th span::after { height:1px; width:16px; top:50%; }
+  .sp-type-items tr:last-child th span::before { bottom:50%; }
+  @container (max-width:940px) {
+    /* 窄屏将两组实际值按周期上下对照，名称和导入入口始终可见。 */
+    #suppliergrid .sp-money-grid { min-width:0; display:block; --type-width:100%; font-size:13px; }
+    .sp-money-grid colgroup, .sp-money-grid .sp-money-groups th[colspan],
+    #suppliergrid .sp-money-grid .sp-money-labels [data-scope="current"] { display:none; }
+    .sp-money-grid :is(thead,tbody:not([hidden]),.sp-money-groups) { display:block; }
+    .sp-money-grid :is(.sp-money-labels,.sp-money-row) {
+      display:grid; grid-template-columns:1.28fr 1fr 1fr; align-items:stretch;
     }
-    .sp-money-results .sp-money-scope { grid-column:auto; }
-    .sp-money-grid [role="row"] > span:first-child:not([data-scope]) { position:sticky; left:0; z-index:1; background:inherit; }
-    .sp-money-grid [data-money-material] { background:#fff; }
+    #suppliergrid .sp-money-grid :is(th[rowspan],tbody th) {
+      display:flex; align-items:center; grid-column:1/-1; position:static; height:auto; min-height:40px;
+    }
+    #suppliergrid .sp-money-grid .sp-money-groups th[rowspan] { border-radius:6px 6px 0 0; }
+    #suppliergrid .sp-money-grid [data-scope] {
+      min-width:0; display:flex; align-items:center; justify-content:flex-end; gap:3px; height:auto;
+      min-height:34px; padding:5px 6px; white-space:normal; overflow-wrap:anywhere; text-align:right;
+    }
+    #suppliergrid .sp-money-grid [data-period], #suppliergrid .sp-money-grid .sp-money-labels th:first-child {
+      justify-content:space-between;
+    }
+    .sp-money-labels th:first-child::before { content:"周期"; }
+    .sp-money-grid [data-period]::before { content:attr(data-period); font-weight:400; color:#607692; flex:none; }
+    #suppliergrid .sp-money-grid [data-scope="current"] { background:#f4f8ff; }
+    #suppliergrid .sp-money-grid [data-scope="current"]::before { color:rgb(var(--tone)); }
+    .sp-type-heading, .sp-type-head { width:100%; }
+    .sp-type-head { padding-block:5px; }
+    #suppliergrid .sp-money-grid .sp-type-items th span { min-height:34px; padding-left:40px; }
+    .sp-type-items th span::before,.sp-type-items th span::after { left:20px; }
+    #suppliergrid .sp-money-grid .sp-type-items th { min-height:34px; }
   }
-  @container (max-width:640px) {
-    .sp-money-summary .sp-money-totals, .sp-money-summary .sp-money-results { grid-template-columns:1fr 1.2fr 1fr; }
-    .sp-money-summary .sp-money-scope { grid-column:1/-1; padding-top:9px; font-size:13px; }
-    .sp-money-summary { font-size:12px; line-height:18px; }
-    .sp-money-summary strong { font-size:16px; gap:2px; }
-    .sp-money-summary > div > div { padding:8px; }
-    .sp-money-summary > div > div + div::before { inset-block:10px; }
+  @container (max-width:420px) {
+    #suppliergrid .sp-money-head { gap:6px 10px; }
+    #suppliergrid .sp-money-grid .sp-type-name { font-size:13px; }
+    #suppliergrid .sp-money-grid :is([data-money-toggle="all"],[data-scope]) { font-size:12px; }
+    .sp-type-head,.sp-type-name { gap:5px; }
+    .sp-type-icon { width:22px; height:22px; }
+    .sp-type-icon svg { width:15px; height:15px; }
+    span.sp-type-name { padding-left:20px; }
+    .sp-money-grid :is(.sp-money-row,.sp-money-labels) { grid-template-columns:1fr 1.15fr 1fr; }
+    .sp-money-value small { margin-left:2px; }
   }
-  @container (max-width:460px) {
-    .sp-money-summary .sp-money-totals, .sp-money-summary .sp-money-results { grid-template-columns:1fr; padding:6px 0; }
-    .sp-money-summary .sp-money-scope { padding:4px 10px; }
-    .sp-money-summary > div > div { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:5px 10px; }
-    .sp-money-summary > div > div + div::before { display:none; }
-    .sp-money-summary strong { margin:0; }
+  @container (max-width:305px) {
+    #suppliergrid .sp-money-head { column-gap:6px; }
+    #suppliergrid .sp-money-head .btn { padding-inline:6px; }
+    .sp-type-icon { width:19px; height:19px; }
+    .sp-type-head { flex-wrap:wrap; }
+    #suppliergrid .sp-money-grid [data-scope] { padding-inline:3px; }
+    #suppliergrid .sp-money-grid [data-period] { flex-wrap:wrap; }
+    .sp-money-value { overflow-wrap:normal; }
+    #suppliergrid .sp-money-grid .sp-money-value small { margin-left:1px; }
+  }
+  @container (max-width:254px) {
+    .sp-type-icon { display:none; }
+    #suppliergrid .sp-money-grid .sp-money-labels th:first-child::before { display:none; }
+    #suppliergrid .sp-money-grid .sp-money-labels th:first-child { justify-content:flex-end; }
+  }
+  @container (max-width:940px) {
+    .sp-money-summary { grid-template-columns:minmax(0,1fr); gap:10px; }
+    .sp-money-summary dl { grid-template-columns:.95fr 1.1fr 1fr; }
+  }
+  @container (max-width:540px) {
+    .sp-money-summary { margin-bottom:10px; font-size:12px; }
+    .sp-money-summary > div { padding:10px 12px; }
+    .sp-money-summary dl { grid-template-columns:1fr; gap:6px; margin-top:8px; }
+    .sp-money-summary .sp-money-kpi { display:flex; gap:6px; justify-content:space-between; align-items:baseline; padding:0; }
+    .sp-money-kpi + .sp-money-kpi::before { display:none; }
+    .sp-money-kpi dt { flex:none; }
+    .sp-money-kpi dd { min-width:0; margin:0; }
+    .sp-money-kpi strong { font-size:17px; justify-content:flex-end; }
+    .sp-money-heading { gap:4px; }
+    .sp-money-scope { gap:6px; }
+    .sp-saving-track { width:48px; }
+  }
+  @container (max-width:345px) {
+    .sp-saving-track { display:none; }
+    .sp-saving-progress b { font-size:13px; }
   }
   #pb-suppliers .scp-tier-summary {
     display: grid; gap: 12px; grid-template-columns: 1fr 1fr 1.42fr 1.42fr 1fr;
     margin-bottom: 16px; color: #203650; font-variant-numeric: tabular-nums;
   }
   #pb-suppliers .scp-total-cell {
-    display: grid; gap: 8px; min-width: 0; padding: 12px 16px 14px;
+    position: relative; display: grid; gap: 8px; min-width: 0; padding: 12px 16px 14px;
     border: 1px solid #dfebfc; border-radius: 8px; background:
       radial-gradient(circle at 100% 0,transparent 28px,#e2ebff 29px 30px,transparent 31px 44px,#eaf0ff 45px 46px,transparent 47px),
       linear-gradient(115deg,#f1f6ff,#fbfdff);
@@ -27804,7 +28191,15 @@ if (document.documentElement.hasAttribute("data-pb-initializing")) {
     background: radial-gradient(circle at 100% 0,transparent 28px,#e7e5ff 29px 30px,transparent 31px 44px,#edecff 45px 46px,transparent 47px),
       linear-gradient(115deg,#f5f4ff,#fcfcff); border-color: #e4e6fc;
   }
-  #pb-suppliers .scp-total-title { display:flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; line-height: 22px; }
+  #pb-suppliers .scp-total-title {
+    display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap;
+    font-size: var(--type-card,16px); font-weight: var(--weight-heading,600); line-height: 22px;
+  }
+  #pb-suppliers .scp-total-title::before {
+    content: ""; position: absolute; inset: 12px auto auto -1px;
+    width: 3px; height: 22px; border-radius: 0 2px 2px 0;
+    background: var(--nsp-kpi-accent,#6d98d6); pointer-events: none;
+  }
   #pb-suppliers .scp-total-title span, #pb-suppliers .scp-total-data small {
     font-size: var(--type-meta,12px); color: #617795; font-weight: 400;
   }
@@ -27820,7 +28215,6 @@ if (document.documentElement.hasAttribute("data-pb-initializing")) {
     font-size: var(--type-secondary-kpi,20px); font-weight: 500; line-height: 1.2;
   }
   #pb-suppliers .scp-total-plan i { margin-right: 8px; color: #98aeca; font-weight: 400; font-style: normal; }
-  #pb-suppliers .scp-coverage-chart > .scp-chart-heading { flex-wrap: wrap; gap: 12px; }
   #st-target-page .st-tier-toolbar {
     display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;
   }
@@ -27877,7 +28271,8 @@ if (document.documentElement.hasAttribute("data-pb-initializing")) {
     #pb-suppliers .scp-tier-links button { min-height: 34px; }
     #pb-suppliers .scp-tier-actions { flex-basis: 100%; justify-content: flex-start; gap: 8px; }
     #pb-suppliers .scp-total-controls .dp-period { flex-wrap: wrap; }
-    #pb-suppliers .scp-total-title { flex-wrap: wrap; gap: 0 6px; }
+    #pb-suppliers .scp-total-title { gap: 0 6px; }
+    #pb-suppliers .scp-total-title::before { top: 10px; }
     #pb-suppliers .scp-total-title:not(:has(+ .scp-total-data .scp-total-plan)) span { display: none; }
     #pb-suppliers .scp-total-data { align-items: flex-start; flex-direction: column; min-height: 0; }
     #pb-suppliers .scp-total-cell { padding: 10px; gap: 6px; }
@@ -27886,19 +28281,20 @@ if (document.documentElement.hasAttribute("data-pb-initializing")) {
     #pb-suppliers .scp-total-plan i { margin-right: 6px; }
     #pb-suppliers .scp-coverage-heading { flex-wrap: wrap; }
   }
+  @media (max-width:430px) {
+    #pb-suppliers #scp-heading-material > h3 { flex-basis:100%; }
+    /* 首行的已淘汰标题含周期，给它更多空间，后两张卡片仍等宽。 */
+    #pb-suppliers .scp-tier-summary { grid-template-columns:2fr 2fr 3fr 1fr 3fr 3fr; }
+  }
 
-  /* 分品牌、分品类各占一行，表格高度按行数自适应。 */
+  /* 品牌和品类各自独立，保留准入统计的年份和操作。 */
   #pb-suppliers .scp-material-layout {
-    display:grid; grid-template-columns:minmax(0,1fr); gap:16px;
+    display:grid; grid-template-columns:minmax(0,1fr); gap:20px;
   }
   #pb-suppliers .scp-material-layout > :is(.scp-coverage-chart,.scp-material-card) {
-    min-width:0; padding:14px 16px 16px; border:1px solid #dce6f7; border-radius:10px;
-    background:white; box-sizing:border-box;
+    min-width:0; scroll-margin-top:160px; overflow:visible;
   }
-  #pb-suppliers .scp-material-layout .scp-chart-heading {
-    justify-content:space-between; gap:6px 10px; margin:0 0 12px; min-height:36px;
-  }
-  #pb-suppliers .scp-material-layout .scp-coverage-heading { gap:10px; }
+  #pb-suppliers .scp-material-layout .scp-chart-heading { justify-content:space-between; min-height:32px; }
   #pb-suppliers .scp-material-layout .scp-coverage-matrix {
     margin:0; min-width:384px; grid-template-columns:8% repeat(var(--scp-material-count),minmax(0,1fr));
     gap:6px; grid-template-rows:var(--admission-header); grid-auto-rows:var(--admission-line);
@@ -27933,8 +28329,7 @@ if (document.documentElement.hasAttribute("data-pb-initializing")) {
   #pb-suppliers .scp-material-layout .scp-material-summary-table th:last-child { right:0; z-index:3; }
   #pb-suppliers .scp-material-layout .scp-admission-pair { gap:4px; }
   @media (max-width:1360px) {
-    #pb-suppliers .scp-material-layout { gap:12px; }
-    #pb-suppliers .scp-material-layout > :is(.scp-coverage-chart,.scp-material-card) { padding-inline:10px; }
+    #pb-suppliers .scp-material-layout { gap:16px; }
     #pb-suppliers .scp-material-layout .scp-coverage-matrix { gap:5px; grid-template-columns:52px repeat(var(--scp-material-count),minmax(0,1fr)); }
     #pb-suppliers .scp-material-layout .scp-material-summary-table :is(th,td) { font-size:13px; padding-inline:2px; }
   }
@@ -32286,7 +32681,7 @@ table.cw-cost-warning-table {
         ]
       };
       const intro = value === "0" ? {
-        introBefore: "取自" + costQuoteSource + "，按报价审核日期统计。各 SPU 取销量最高渠道展示。命中以下 ",
+        introBefore: "取自" + costQuoteSource + "，按报价审核日期统计。各 SPU 取GSV最高渠道展示主销渠道标识。命中以下 ",
         introEmphasis: "任一条件",
         introAfter: " 即触发预警。"
       } : value === "3" ? {
@@ -44135,6 +44530,11 @@ table.cw-cost-warning-table {
       highlightMetricCard(container, selectedMetricCard === key ? null : key);
       return;
     }
+    const savingDetails = event.target.closest("[data-pm-saving-details]");
+    if (savingDetails) {
+      quotePersonnel.openSavingsDetails(savingDetails,quotePeriod(),quoteYears);
+      return;
+    }
     const selectionDetails = event.target.closest("[data-pm-selection-details]");
     if (selectionDetails) {
       quotePersonnel.openSelectionDetails(selectionDetails, quotePeriod());
@@ -47087,6 +47487,61 @@ table.cw-cost-warning-table {
 #dialogbody table.pm-supplier-visits { min-width:630px; }
 #dialogbody .pm-supplier-visits :is(td,th):last-child { text-align:right; }
 #dialogbody .pm-supplier-details td.empty { text-align:center; padding:40px 12px; }
+#pb-management [data-pm-group=savings] {
+  --saving-cols:minmax(62px,.88fr) repeat(3,minmax(0,1fr));
+  font-variant-numeric:tabular-nums;
+}
+#pb-management .pm-saving-overview, #pb-management .pm-saving-list [role=row] {
+  display:grid; grid-template-columns:var(--saving-cols); align-items:center; text-align:center;
+  color:var(--pm-text-dim); font-size:var(--pm-label);
+}
+#pb-management .pm-saving-overview {
+  background:var(--pm-card-fill); border-radius:5px; padding:8px 0; margin-bottom:5px;
+  font-size:var(--pm-meta); line-height:18px;
+}
+#pb-management .pm-saving-overview strong { font-size:var(--pm-label); color:var(--pm-text-strong); }
+#pb-management .pm-saving-overview span + span { border-left:1px solid var(--pm-rule); }
+#pb-management .pm-saving-overview b {
+  display:block; margin-top:2px; color:var(--pm-text-strong); font-size:var(--pm-data);
+  font-weight:600; line-height:20px; overflow-wrap:anywhere;
+}
+#pb-management .pm-saving-overview [data-saving-actual] { color:var(--pm-blue); }
+#pb-management .pm-saving-overview .is-below { color:var(--pm-red); }
+#pb-management .pm-saving-overview .is-met { color:var(--pm-green); }
+#pb-management .pm-saving-list [role=row] > span {
+  display:grid; align-items:center; min-width:0; height:100%; min-height:30px;
+}
+#pb-management .pm-saving-list [role=row] > :first-child { text-align:left; padding-left:6px; }
+#pb-management .pm-saving-list [role=row] > :last-child { background:#f4f8ff; }
+#pb-management .pm-saving-list [role=columnheader]:last-child { color:var(--pm-blue); font-weight:600; }
+#pb-management .pm-saving-list [data-pm-saving-row] + [data-pm-saving-row] { border-top:1px dashed var(--pm-rule); }
+#pb-management .pm-saving-list [data-pm-saving-row=total] {
+  border-top-style:solid; color:var(--pm-text-strong); font-weight:600;
+}
+#pb-management [data-pm-saving-details] {
+  padding:3px 2px; min-width:0; border:0; color:var(--pm-text-strong); background:transparent;
+  font:inherit; line-height:20px; overflow-wrap:anywhere; cursor:pointer;
+}
+#pb-management [data-pm-saving-details]:is(:hover,:focus-visible) {
+  color:var(--pm-blue); background:#eaf3ff; text-decoration:underline; text-underline-offset:3px;
+}
+#dialogbody table.pm-savings-details { width:100%; min-width:810px; table-layout:fixed; }
+#dialogbody .pm-savings-details :is(th,td) { padding:11px 14px; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+#dialogbody .pm-savings-details th { position:sticky; top:0; z-index:2; background:var(--color-bg-table-header,#f5f8fc); }
+#dialogbody .pm-savings-details th:first-child { width:39%; }
+#dialogbody .pm-savings-details th:nth-child(4) { width:19%; }
+#dialogbody .pm-savings-details :is(th,td):last-child { text-align:right; width:17%; font-variant-numeric:tabular-nums; }
+#dialogbody .pm-savings-details td.empty { text-align:center; padding:44px 12px; }
+#dialogbody .pm-saving-spu { display:flex; align-items:center; gap:10px; }
+#dialogbody .pm-saving-picture {
+  flex:0 0 48px; height:48px; overflow:hidden; border-radius:5px; background:#fff;
+  display:grid; place-items:center; border:1px solid #e3ebf8;
+}
+#dialogbody .pm-saving-picture img { width:46px; height:46px; object-fit:contain; }
+#dialogbody .pm-saving-name { display:flex; flex-wrap:wrap; align-items:center; gap:3px 5px; line-height:21px; }
+#dialogbody .pm-saving-name .nsp-primary-channel { display:inline-flex; }
+#dialogbody .pm-saving-name .nsp-primary-channel img { width:16px; height:16px; }
+#dialogbody .pm-savings-details small { display:block; margin-top:3px; color:var(--muted,#71839e); font-size:12px; }
 #pb-management .pm-metric-column .pm-project-extra {
   margin-top:10px; border-top:1px solid var(--pm-rule); padding-top:10px;
 }
