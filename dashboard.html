@@ -9795,12 +9795,9 @@ function renderPmHeadlineHelp(panel, trigger) {
     }
   }
   if (key === "newScale") {
-    explain("（新品 GSV × 实际利润率）÷（新品 GSV 目标 × 目标利润率）× 100%", [
-      ["统计范围", span + "截至 " + pmCutoff + "，按所选链群统计，最高计 100%。缺少实绩或目标无效时显示「—」。"],
-      ["自研、自选", "分别按各自的新品实绩和目标计算。整体达成率使用整体实绩和目标。"],
-      ["时间进度", "所选周期已过天数占总天数的比例，竖线标出当前进度。"],
-      ["偏差", "新品规模达成率减去时间进度。低于时间进度的分类达成率标红。"]
-    ]);
+    body.classList.add("pm-scale-rule");
+    const [formula, ...rows] = pbNspLive_nspCardRule(title, annual ? "year" : "quarter");
+    explain(formula, rows);
   } else if (key === "gsvShare") {
     explain("新品 GSV ÷ 同期全部商品 GSV × 100%", [
       ["统计范围", (pmMonthly === "true" ? "本月" : span) + "截至 " + pmCutoff + "，按所选链群统计。与本栏新品 GSV 的统计范围一致。各占比按原始金额计算后分别四舍五入。"],
@@ -49689,6 +49686,7 @@ table.cw-cost-warning-table {
   margin: 0; padding-block: 9px; padding-inline: var(--pm-gutter) var(--ps-head-end, 50px);
 }
 #metric-tooltip.metric-rule-card:has(.pm-head-rule) { width:390px; }
+#metric-tooltip.metric-rule-card:has(.pm-scale-rule) { width:463px; }
 #metric-tooltip .pm-head-rule > .nsp-tip-formula {
   margin:0 0 10px; padding:8px 10px; background:#f0f5ff; color:#304d88; border-radius:6px;
 }
