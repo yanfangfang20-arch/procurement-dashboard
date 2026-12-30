@@ -5361,12 +5361,12 @@ function personnelTotalsHeading(id, select = "") {
   return `<h3 id="${h(id)}" class="pm-totals-head"><span class="pm-dept-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M6 21V3h12v18M9 7h1m4 0h1M9 11h1m4 0h1M10 21v-5h4v5"/></svg></span>部门汇总${select}</h3>`;
 }
 
-function personnelCardHeader(name, role, chains, select = "", initial = null) {
-  const avatarText = name === "未分配" ? "—" : initial ?? Array.from(name.trim()).slice(-2).join("");
+function personnelCardHeader(name, role, chains, select = "", score = "") {
+  const avatarText = name === "未分配" ? "—" : Array.from(name.trim()).slice(-2).join("");
   const tags = chains ? `<div class="pm-combined-chains">${chains.map(tag => `<span>${h(tag)}</span>`).join("")}</div>` : "";
   return `<header class="pm-combined-head">
     <span class="pm-person-avatar" aria-hidden="true">${h(avatarText)}</span>
-    <h3>${renderPersonnelIdentity(name, role)}</h3>${tags}${select}
+    <h3>${renderPersonnelIdentity(name, role)}</h3>${score}${tags}${select}
   </header>`;
 }
 
@@ -7460,24 +7460,34 @@ function renderProcurementPersonGroup(group, name) {
 }
 
 // 沿用员工评级的月度最终分。每个有效月份等权，未评分月份不计入分母。
-function pmPersonnelBadges(names, scope, links) {
-  const {year, granularity:mode} = scope;
-  const {first,last} = T({year,mode,value:scope[mode] ?? 1});
+function personnelPeriodScores(names, mode, {start,cutoff}, readRows) {
+  const first = start.slice(0,7), last = cutoff.slice(0,7);
   const monthly = mode === "month";
-  const periodLabel = monthly ? year + "-" + String(first).padStart(2,"0")
-    : year + "年" + (mode === "quarter" ? " Q" + scope.quarter : "");
+  const periodLabel = monthly ? first : start.slice(0,4) + "年"
+    + (mode === "quarter" ? " Q" + Math.ceil(Number(start.slice(5,7)) / 3) : "");
   const scoreLabel = monthly ? "" : mode === "quarter" ? "季度均分 " : "年度均分 ";
   const ratings = new Map(names.map(name => [name, []]));
-  Xt("management", () => {
-    for (let index = first; index <= last; index++) {
-      const month = year + "-" + String(index).padStart(2,"0");
-      if (!validProcurementScoreMonth(month)) continue;
-      const rows = procurementScoreTableRows(personnelScorePeriod(month));
-      for (const {person} of rows) {
-        if (Number.isFinite(person.score)) ratings.get(person.name)?.push(person.score);
-      }
+  for (let month = first; month <= last; month = kn(month,1)) {
+    if (!validProcurementScoreMonth(month)) continue;
+    for (const {person} of readRows(personnelScorePeriod(month))) {
+      if (Number.isFinite(person.score)) ratings.get(person.name)?.push(person.score);
     }
-  });
+  }
+  return new Map(names.map(name => {
+    const scores = ratings.get(name);
+    const score = scores.length ? scores.reduce((sum,value) => sum + value, 0) / scores.length : null;
+    const band = Number.isFinite(score) ? procurementScoreBand(score) : null;
+    const basis = !monthly && scores.length ? " · 按 " + scores.length + " 个已评分月份平均" : "";
+    const title = periodLabel + " 员工评级 · " + (band?.label ?? "待评分") + basis;
+    const points = `<span class="pm-person-score" data-tone="${band?.tone ?? ""}" title="${h(title)}">${scoreLabel}${formatProcurementScore(score)}${band ? "分" : ""}</span>`;
+    return [name, {points,title}];
+  }));
+}
+
+function pmPersonnelBadges(names, scope, links) {
+  const {year, granularity:mode} = scope;
+  const bounds = T({year,mode,value:scope[mode] ?? 1});
+  const badges = Xt("management", () => personnelPeriodScores(names,mode,bounds,procurementScoreTableRows));
   const memberships = window.__PB_MANAGEMENT_RUNTIME__.personnel.buyerChains();
   const roster = new Map(procurementMetricPeople.map(person => [person.name, person]));
   return new Map(names.map(name => {
@@ -7487,12 +7497,7 @@ function pmPersonnelBadges(names, scope, links) {
     const chain = configured.includes(scope.chain) ? scope.chain
       : configured.length && !configured.includes(ratingChain) ? configured[0]
       : ratingChain ?? ce.chains.find(tag => links.get(name)?.has(tag)) ?? "未分配";
-    const scores = ratings.get(name);
-    const score = scores.length ? scores.reduce((sum,value) => sum + value, 0) / scores.length : null;
-    const band = Number.isFinite(score) ? procurementScoreBand(score) : null;
-    const basis = !monthly && scores.length ? " · 按 " + scores.length + " 个已评分月份平均" : "";
-    const title = periodLabel + " 员工评级 · " + (band?.label ?? "待评分") + basis;
-    const points = `<span class="pm-person-score" data-tone="${band?.tone ?? ""}" title="${h(title)}">${scoreLabel}${formatProcurementScore(score)}${band ? "分" : ""}</span>`;
+    const {points,title} = badges.get(name);
     const tags = points + `<span class="pm-person-chain" data-chain="${h(chain)}">${h(chain)}</span>`;
     return [name, {tags,title}];
   }));
@@ -21029,7 +21034,7 @@ function installPlanShippingDashboard() {
   Jg.append(navigation, board);
 
   const periods = [["week", "周"], ["month", "月"], ["quarter", "季"], ["year", "年"]];
-  const shippingPeriods = [["day", "日"], ...periods];
+  const departmentMetricPeriods = periods.filter(([mode]) => mode !== "week");
   const state = { department: "management" };
   const departmentManagementTabs = { management: "score", fulfillment: "score", shipping: "score" };
 
@@ -21163,6 +21168,7 @@ function installPlanShippingDashboard() {
       title: "计划管理部关键指标统计口径",
       summary: "按当前考核期汇总采购单和关联请购单。新机交付及时率和翻新闭环率仅在部门汇总中展示。",
       get details() { return [
+        ["人员分值", "月度显示本人当月评分。季度、年度按本人在所选期间内已有的月度评分计算平均分，0 分计入，未评分月份不计入。"],
         ["采购单量", purchaseOrderRule], ["请购单量", linkedRequisitionRule],
         ...departmentDeliveryRules(), procurementDocumentFilterRule
       ]; }
@@ -21373,7 +21379,7 @@ function installPlanShippingDashboard() {
       metrics: scopeConfig.shipping.metrics.filter(metric => warehouseFields.has(metric.field))
     }
   ];
-  const shippingRuleSummary = "日、周统计包含所选起止日，周趋势按周一至周日分组。审单与发货按北京时间 18:00 切日。分母为 0 时显示「-」。";
+  const shippingRuleSummary = "按月、季度或年度统计，未结束的周期统计至数据截止日。审单与发货按北京时间 18:00 切日。分母为 0 时显示「-」。";
   planRuleCards["ps-shipping-metrics-help"] = {
     title: "发货部关键指标统计口径",
     summary: shippingRuleSummary,
@@ -23352,8 +23358,7 @@ function installPlanShippingDashboard() {
   }
 
   function renderStats() {
-    if (state.department === "shipping"
- && departmentManagementTabs.shipping !== "metrics") {
+    if (state.department !== "fulfillment" && departmentManagementTabs[state.department] !== "metrics") {
       shippingTrendResize?.disconnect();
       return;
     }
@@ -23915,6 +23920,8 @@ function installPlanShippingDashboard() {
   function renderPlanningPersonnelStats(panel, data) {
     const { byPerson, config, monthly } = data;
     const { people: personnel, metrics } = config;
+    const badges = personnelPeriodScores(personnel.map(person => person.name),
+      personnelPeriods.management.mode, data.bounds, departmentScoreRows);
     const valuesFor = (records) => {
       const summary = summarize(records, metrics);
       return Object.fromEntries(metrics.map((metric) => [metric.field, measure(metric, summary, monthly)]));
@@ -23973,7 +23980,7 @@ function installPlanShippingDashboard() {
     function paint() {
       const cards = _r(personnelRows, planningPersonnelSort, (row, key) => row.values[key].value)
         .map(({ person, chains, values }) => `<article class="pm-combined-card" data-ps-plan-person="${h(person.id)}" aria-label="${h(person.name)}">
-          ${personnelCardHeader(person.name, null, chains, `<small class="ps-plan-role">${h(person.role)}</small>`)}
+          ${personnelCardHeader(person.name, null, chains, `<small class="ps-plan-role">${h(person.role)}</small>`, badges.get(person.name).points)}
           ${renderOrders(values, person)}
         </article>`).join("");
       results.innerHTML = `<div class="ps-plan-cards">
@@ -24042,7 +24049,6 @@ function installPlanShippingDashboard() {
     controls.querySelector("[data-ps-shipping-import-actions]").hidden = !shipping;
     const monthBased = isMonthBasedPeriod(mode);
     controls.querySelectorAll("[data-ps-mode]").forEach((button) => {
-      button.hidden = !shipping && button.dataset.psMode === "day";
       button.setAttribute("aria-pressed", String(button.dataset.psMode === mode));
     });
     const field = controls.querySelector("[data-ps-date-control]");
@@ -24059,7 +24065,7 @@ function installPlanShippingDashboard() {
   }
 
   function fulfillmentPeriodMarkup(scope, label) {
-    const modes = scope === "purchase" ? periods : periods.slice(1);
+    const modes = scope === "purchase" ? periods : departmentMetricPeriods;
     return `<div class="period-picker ps-period-actions" data-ps-fulfillment-period="${scope}" role="group" aria-label="${label}">
       <div class="period-segment ps-mode" role="group" aria-label="统计粒度">${modes.map(([mode, text]) =>
         `<button type="button" data-ps-fulfillment-mode="${mode}">${text}</button>`).join("")}</div>
@@ -24134,7 +24140,9 @@ function installPlanShippingDashboard() {
   }
 
   document.addEventListener(workCalendarChangedEvent, () => {
-    if (!board.hidden && board.querySelector("#ps-department-score")?.checkVisibility()) renderDepartmentScore();
+    if (board.hidden) return;
+    if (board.querySelector("#ps-department-score")?.checkVisibility()) renderDepartmentScore();
+    else if (state.department === "management") renderStats();
   });
 
   function showDepartmentScoreDetail(personId) {
@@ -25653,7 +25661,7 @@ function installPlanShippingDashboard() {
               ${fulfillmentPeriodMarkup("purchase", "采购单统计周期")}
               <div class="ps-period-actions" data-ps-personnel-period hidden>
                 <div class="period-picker">
-                  <div class="period-segment ps-mode" role="group" aria-label="统计粒度">${shippingPeriods.map(([mode, label]) => `<button type="button" data-ps-mode="${mode}">${label}</button>`).join("")}</div>
+                  <div class="period-segment ps-mode" role="group" aria-label="统计粒度">${departmentMetricPeriods.map(([mode, label]) => `<button type="button" data-ps-mode="${mode}">${label}</button>`).join("")}</div>
                   <div class="period-picker ps-date-control" data-ps-date-control></div>
                   ${planPeriodCalendarButton("personnel", "ps-calendar-range")}
                 </div>
@@ -25736,7 +25744,7 @@ function installPlanShippingDashboard() {
       calendar?.close(false);
       departmentManagementTabs[department] = tab;
       syncDepartmentManagementTabs();
-      if (department === "shipping") renderStats();
+      if (department !== "fulfillment") renderStats();
       schedulePlanModuleSync();
     } else if (key.psSeason || key.psCategory) {
       const group = button.closest("[data-ps-season-group], [data-ps-category-group]").dataset;
@@ -49409,16 +49417,16 @@ table.cw-cost-warning-table {
   padding:0 clamp(6px,.55vw,12px); font-size:14px; min-height:32px; border-radius:6px;
 }
 #pb-management .pm-quote-filterbar [data-pm-pick-person="all"] { padding-inline:14px; }
-#pb-management .pm-combined-head .pm-person-score {
+:is(#pb-management, #ps-department-metrics) .pm-combined-head .pm-person-score {
   display:inline-flex; align-items:center; padding:0 8px; border-radius:5px;
-  font-size:var(--pm-data); line-height:24px; font-weight:600;
+  font-size:var(--pm-data,16px); line-height:24px; font-weight:600;
   font-variant-numeric:tabular-nums; white-space:nowrap;
   color:#68778d; background:#f4f6fa;
 }
-#pb-management .pm-person-score[data-tone=green] { color:#08734e; background:#d5f5e7; }
-#pb-management .pm-person-score[data-tone=blue] { color:#165ac9; background:#d0e3ff; }
-#pb-management .pm-person-score[data-tone=orange] { color:#995400; background:#ffedcf; }
-#pb-management .pm-person-score[data-tone=red] { color:#b42a42; background:#ffe1e6; }
+:is(#pb-management, #ps-department-metrics) .pm-person-score[data-tone=green] { color:#08734e; background:#d5f5e7; }
+:is(#pb-management, #ps-department-metrics) .pm-person-score[data-tone=blue] { color:#165ac9; background:#d0e3ff; }
+:is(#pb-management, #ps-department-metrics) .pm-person-score[data-tone=orange] { color:#995400; background:#ffedcf; }
+:is(#pb-management, #ps-department-metrics) .pm-person-score[data-tone=red] { color:#b42a42; background:#ffe1e6; }
 #pb-management .pm-combined-head .pm-person-chain {
   display:inline-flex; align-items:center; padding:0 7px; border-radius:4px;
   font-size:12px; line-height:22px; font-weight:500; white-space:nowrap;
