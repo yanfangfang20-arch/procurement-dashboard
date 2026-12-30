@@ -7459,15 +7459,25 @@ function renderProcurementPersonGroup(group, name) {
   </section>`;
 }
 
-// 同一批月度评级同时供人员筛选和个人标题使用，业务链群仍用于指标筛选。
+// 沿用员工评级的月度最终分。每个有效月份等权，未评分月份不计入分母。
 function pmPersonnelBadges(names, scope, links) {
-  const monthly = scope.granularity === "month";
-  const month = monthly ? scope.year + "-" + String(scope.month).padStart(2, "0") : "";
-  const ratings = new Map();
-  if (monthly && validProcurementScoreMonth(month)) {
-    const rows = Xt("management", () => procurementScoreTableRows(personnelScorePeriod(month)));
-    for (const {person} of rows) ratings.set(person.name, person);
-  }
+  const {year, granularity:mode} = scope;
+  const {first,last} = T({year,mode,value:scope[mode] ?? 1});
+  const monthly = mode === "month";
+  const periodLabel = monthly ? year + "-" + String(first).padStart(2,"0")
+    : year + "年" + (mode === "quarter" ? " Q" + scope.quarter : "");
+  const scoreLabel = monthly ? "" : mode === "quarter" ? "季度均分 " : "年度均分 ";
+  const ratings = new Map(names.map(name => [name, []]));
+  Xt("management", () => {
+    for (let index = first; index <= last; index++) {
+      const month = year + "-" + String(index).padStart(2,"0");
+      if (!validProcurementScoreMonth(month)) continue;
+      const rows = procurementScoreTableRows(personnelScorePeriod(month));
+      for (const {person} of rows) {
+        if (Number.isFinite(person.score)) ratings.get(person.name)?.push(person.score);
+      }
+    }
+  });
   const memberships = window.__PB_MANAGEMENT_RUNTIME__.personnel.buyerChains();
   const roster = new Map(procurementMetricPeople.map(person => [person.name, person]));
   return new Map(names.map(name => {
@@ -7477,17 +7487,20 @@ function pmPersonnelBadges(names, scope, links) {
     const chain = configured.includes(scope.chain) ? scope.chain
       : configured.length && !configured.includes(ratingChain) ? configured[0]
       : ratingChain ?? ce.chains.find(tag => links.get(name)?.has(tag)) ?? "未分配";
-    const score = ratings.get(name)?.score;
+    const scores = ratings.get(name);
+    const score = scores.length ? scores.reduce((sum,value) => sum + value, 0) / scores.length : null;
     const band = Number.isFinite(score) ? procurementScoreBand(score) : null;
-    const points = monthly ? `<span class="pm-person-score" data-tone="${band?.tone ?? ""}"
-      title="${h(month)} 员工评级 · ${band?.label ?? "待评分"}">${formatProcurementScore(score)}${band ? "分" : ""}</span>` : "";
-    return [name, points + `<span class="pm-person-chain" data-chain="${h(chain)}">${h(chain)}</span>`];
+    const basis = !monthly && scores.length ? " · 按 " + scores.length + " 个已评分月份平均" : "";
+    const title = periodLabel + " 员工评级 · " + (band?.label ?? "待评分") + basis;
+    const points = `<span class="pm-person-score" data-tone="${band?.tone ?? ""}" title="${h(title)}">${scoreLabel}${formatProcurementScore(score)}${band ? "分" : ""}</span>`;
+    const tags = points + `<span class="pm-person-chain" data-chain="${h(chain)}">${h(chain)}</span>`;
+    return [name, {tags,title}];
   }));
 }
 
 // 统一使用选中的周期和链群。人员筛选仅切换卡片，范围汇总保留该范围的去重统计。
 function procurementPersonnelPanel(selected) {
-  const selectButton = (key, label) => `<button type="button" data-pm-card-select="${h(key)}" aria-label="选中${h(label)}卡片" aria-pressed="false"></button>`;
+  const selectButton = (key, label, title = "") => `<button type="button" data-pm-card-select="${h(key)}" aria-label="选中${h(label)}卡片" aria-pressed="false"${title ? ` title="${h(title)}"` : ""}></button>`;
   const { granularity, year, chain } = selected;
   const scope = { granularity, year, chain };
   if (granularity !== "year") scope[granularity] = selected[granularity];
@@ -7544,8 +7557,9 @@ function procurementPersonnelPanel(selected) {
   };
   const badges = pmPersonnelBadges(names,scope,links);
   const cards = names.map(name => {
+    const {tags,title} = badges.get(name);
     return `<article class="pm-combined-card" data-pm-person="${h(name)}" aria-label="${h(name)}">
-      ${personnelCardHeader(name, null, null, badges.get(name) + selectButton(name, name))}
+      ${personnelCardHeader(name, null, null, tags + selectButton(name, name, title))}
       ${metricRows(name)}
     </article>`;
   }).join("");
@@ -45971,7 +45985,7 @@ table.cw-cost-warning-table {
     category: "",
     chainGroup: "all",
     buyer: "all",
-    granularity: "month",
+    granularity: "quarter",
     year: scoreYear,
     month: scoreMonth,
     quarter: Math.ceil(scoreMonth / 3)
