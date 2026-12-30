@@ -7127,11 +7127,10 @@ function pmNewPerformance(scope, { byProject, costProjects, uniqueBuyer, memberB
       parts:types.map(p=>({origin:p.origin,actual:synced_nspGsvShare(p.gsvCents,allGsv)}))},
     {key:"margin",title:"新品利润率",actual:totals.profitRate,goal:overallGoal.margin,
       digits:1,unit:"%",parts:types.map(p=>({origin:p.origin,actual:p.profitRate}))},
-    ...(mode === "month" ? [] : [{
-      key:"newScale",title:"新品规模达成率",unit:"%",digits:1,
-      actual:scaleRate(totals,overallGoal),timeProgress:sy(selection),
-      parts:types.map(row=>({origin:row.origin,actual:scaleRate(row,newGoal(row.origin))}))
-    }])
+    {key:"newScale",title:"新品规模达成率",unit:"%",digits:1,
+      actual:mode === "month" ? null : scaleRate(totals,overallGoal),
+      timeProgress:mode === "month" ? null : sy(selection),
+      parts:types.map(row=>({origin:row.origin,actual:mode === "month" ? null : scaleRate(row,newGoal(row.origin))}))}
   ];
   return name => {
     const department = name === null, fresh = roster.get(name) || [];
@@ -46458,7 +46457,6 @@ table.cw-cost-warning-table {
     return `<div class="pm-quote-filterbar">
       ${chainControlsHtml()}
       <div class="pm-metric-people"><span class="pm-filter-caption">人员</span><div class="pm-person-choices" role="group" aria-label="定位人员卡片"></div></div>
-      <div class="pm-activity-actions"><button type="button" class="btn" data-pm-activity-import aria-haspopup="dialog">导入指标</button></div>
     </div>`;
   }
 
@@ -46936,10 +46934,6 @@ table.cw-cost-warning-table {
     const supplierDetails = event.target.closest("[data-pm-supplier-details]");
     if (supplierDetails) {
       quotePersonnel.openSupplierDetails(supplierDetails, quotePeriod(), quoteYears);
-      return;
-    }
-    if (event.target.closest("[data-pm-activity-import]")) {
-      quotePersonnel.openActivityImport(() => renderQuoteSummary(container));
       return;
     }
     const category = event.target.closest("[data-quote-category]");
@@ -49752,8 +49746,6 @@ table.cw-cost-warning-table {
   outline:2px solid var(--pm-accent); outline-offset:1px;
 }
 #pb-management .pm-quote-personnel-panel .pm-person-quote-count:focus-visible { border-radius:4px; }
-#pb-management .pm-activity-actions { display:flex; gap:12px; align-items:center; margin-left:auto; flex:none; }
-#pb-management .pm-activity-actions .btn { height:32px; padding:0 12px; color:var(--blue,#2362dc); }
 #purchasing-view #pb-management .pm-quote-management-view > .pm-quote-filterbar {
   padding:12px 0 8px; gap:6px 12px; flex-wrap:wrap; justify-content:flex-start;
 }
@@ -49955,16 +49947,6 @@ table.cw-cost-warning-table {
   #pb-management :is(.pm-head-business,.pm-head-products) { grid-template-columns:minmax(0,1fr); }
   #pb-management :is(.pm-head-business,.pm-head-products) > section + section { border-top:1px solid var(--pm-rule); }
   #pb-management :is(.pm-head-business,.pm-head-products) > section + section::before { content:none; }
-}
-
-/* 月度仅看新品实绩，不展示按季度、年度计算的达成率。 */
-@container pm-closure (width >= 870px) {
-  #pb-management [data-pm-monthly=true] .pm-head-business { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  #pb-management [data-pm-monthly=true] .pm-head-business > section:nth-child(3) { border-top:0; }
-  #pb-management [data-pm-monthly=true] .pm-head-business > section:nth-child(3)::before { content:""; }
-}
-@container pm-closure (655px <= width < 870px) {
-  #pb-management [data-pm-monthly=true] .pm-head-business > section:nth-child(3) { grid-column:1/-1; }
 }
 
 /* 采购部汇总的两排经营指标，保留人员卡片原有密度。 */
