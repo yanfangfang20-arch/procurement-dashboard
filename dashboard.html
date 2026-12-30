@@ -7119,11 +7119,6 @@ function pmNewPerformance(scope, { byProject, costProjects, uniqueBuyer, memberB
   const overallGoal = newGoal();
   const scaleRate = (row, goal) => newScaleAchievement(row.gsvCents,row.profitRate,Math.round(goal.gsv * 1e6),goal.margin);
   const business = [
-    ...(mode === "month" ? [] : [{
-      key:"newScale",title:"新品规模达成率",unit:"%",digits:1,
-      actual:scaleRate(totals,overallGoal),timeProgress:sy(selection),
-      parts:types.map(row=>({origin:row.origin,actual:scaleRate(row,newGoal(row.origin))}))
-    }]),
     {key:"gsv",title:"新品 GSV",actual:totals.gsvCents/1e6,goal:overallGoal.gsv,
       digits:1,unit:"w",parts:types.map(p=>({origin:p.origin,actual:p.gsvCents/1e6}))},
     {key:"gsvShare",title:"新品GSV占比",unit:"%",digits:1,
@@ -7131,7 +7126,12 @@ function pmNewPerformance(scope, { byProject, costProjects, uniqueBuyer, memberB
       actual:synced_nspGsvShare(totals.gsvCents,allGsv),
       parts:types.map(p=>({origin:p.origin,actual:synced_nspGsvShare(p.gsvCents,allGsv)}))},
     {key:"margin",title:"新品利润率",actual:totals.profitRate,goal:overallGoal.margin,
-      digits:1,unit:"%",parts:types.map(p=>({origin:p.origin,actual:p.profitRate}))}
+      digits:1,unit:"%",parts:types.map(p=>({origin:p.origin,actual:p.profitRate}))},
+    ...(mode === "month" ? [] : [{
+      key:"newScale",title:"新品规模达成率",unit:"%",digits:1,
+      actual:scaleRate(totals,overallGoal),timeProgress:sy(selection),
+      parts:types.map(row=>({origin:row.origin,actual:scaleRate(row,newGoal(row.origin))}))
+    }])
   ];
   return name => {
     const department = name === null, fresh = roster.get(name) || [];
@@ -7210,11 +7210,10 @@ function renderPmHeadline(business, assessments, label, period, mode) {
       return `<button type="button" data-pm-performance-detail="${key}" aria-haspopup="dialog" aria-label="查看${origin}${title}明细，实际值${text}">${text}</button>`;
     };
     const split = parts.map(({origin,actual:result,detail}) => {
-      const behind = Number.isFinite(timeProgress) && Number.isFinite(result) && result < timeProgress;
       const hint = detail && !actualOnly ? ` title="${h(detail)}"` : "";
       const value = actualCell(result,fmt(result),origin);
       return `<div role="row" data-pm-origin="${origin}"${hint}>
-        <span role="rowheader">${origin}</span><b role="cell"${behind ? ' class="pm-scale-behind"' : ""}>${value}</b>
+        <span role="rowheader">${origin}</span><b role="cell">${value}</b>
       </div>`;
     }).join("");
     const breakdown = `<div class="pm-head-split" role="table" aria-label="${title}分类型统计">
@@ -49850,15 +49849,6 @@ table.cw-cost-warning-table {
 #pb-management :is(.pm-head-business,.pm-head-products) > section + section::before {
   content:""; position:absolute; inset:17px auto 17px 0; width:1px; background:var(--pm-rule);
 }
-#pb-management .pm-head-business > [data-pm-headline=newScale] {
-  /* 装饰仅铺在新品规模达成率底层，跟随栏宽缩放。 */
-  background:
-    radial-gradient(ellipse 24% 69% at 98% -18%, #75afff30 0 76%, #75afff19 77% 99%, transparent 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 452 42' preserveAspectRatio='none'%3E%3Cpath fill='%236daaff' fill-opacity='.12' d='M0 41Q130 3 304 42H0Z'/%3E%3Cpath fill='none' stroke='%235795e0' stroke-opacity='.25' d='M270 44Q351 11 456 24M285 47Q360 14 456 28M300 50Q369 17 456 32M315 53Q378 20 456 36M330 56Q387 23 456 40'/%3E%3C/svg%3E") center bottom / 100% 42px no-repeat,
-    linear-gradient(110deg,#d7e9ff,#e5f1ff);
-  box-shadow:inset -1px 0 #c7dcf7;
-}
-#pb-management .pm-head-business > [data-pm-headline=newScale] + section::before { content:none; }
 #pb-management .pm-head-main {
   display:flex; align-items:center; gap:5px clamp(7px,2.5cqi,13px); flex-wrap:wrap;
 }
@@ -49907,7 +49897,6 @@ table.cw-cost-warning-table {
   position:absolute; top:50%; transform:translate(-50%,-50%); width:2px; height:12px;
   border-radius:1px; background:#566f98; box-shadow:0 0 0 1px #fff;
 }
-#pb-management [data-pm-headline=newScale] .pm-head-value strong { color:#225aba; }
 #pb-management .pm-head-delta { white-space:nowrap; color:var(--pm-text-dim); }
 #pb-management .pm-head-delta b { font-weight:500; }
 #pb-management .pm-head-delta[data-sign=positive] b { color:var(--pm-green); }
@@ -49927,7 +49916,6 @@ table.cw-cost-warning-table {
 #pb-management .pm-head-business .pm-head-split {
   padding-top:10px; border-top:1px solid var(--pm-rule);
 }
-#pb-management [data-pm-headline=newScale] .pm-head-split { border-color:#c2d9f5; }
 #pb-management .pm-head-split > [role=row]:first-child {
   position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
 }
@@ -49969,8 +49957,6 @@ table.cw-cost-warning-table {
   #pb-management :is(.pm-head-business,.pm-head-products) > section + section::before { content:none; }
 }
 
-#pb-management .pm-head-split b.pm-scale-behind,
-#pb-management [data-pm-headline=newScale][data-result=below] strong { color:var(--pm-red); }
 /* 月度仅看新品实绩，不展示按季度、年度计算的达成率。 */
 @container pm-closure (width >= 870px) {
   #pb-management [data-pm-monthly=true] .pm-head-business { grid-template-columns:repeat(3,minmax(0,1fr)); }
