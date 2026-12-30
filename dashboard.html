@@ -7168,6 +7168,12 @@ function openPmPerformanceDetails(trigger, selection, onChange) {
   wR(null,"all",null,{period,filters,read,totalLabel,subtitle,onChange});
 }
 
+// 部门汇总和新品专项共用计算规则，先算实际、目标的乘积，再对最终比值封顶。
+function newScaleAchievement(gsvCents, margin, goalCents, goalMargin) {
+  if (!(goalCents > 0 && goalMargin > 0 && Number.isFinite(gsvCents) && Number.isFinite(margin))) return null;
+  return Ch(gsvCents * margin, goalCents * goalMargin);
+}
+
 // 月度看截至所选月末的本季数据，年度用独立的年度考核。与新品专项共用达标判定。
 function pmNewPerformance(scope, { byProject, costProjects, uniqueBuyer, memberBuyer }) {
   const { granularity: mode, year, chain } = scope;
@@ -7248,15 +7254,24 @@ function pmNewPerformance(scope, { byProject, costProjects, uniqueBuyer, memberB
     origin, ...sales(products.filter(row=>row.origin === origin))
   }));
   const salesOverview = pmCompanySales(selection,chain);
+  const categories = chain === "all" ? ce.chains : [chain];
+  const newGoal = (origin = "") => pbNspLive_nspPeriodGoal(mode,salesStart,categories,origin);
+  const overallGoal = newGoal();
+  const scaleRate = (row, goal) => newScaleAchievement(row.gsvCents,row.profitRate,Math.round(goal.gsv * 1e6),goal.margin);
   const business = [
     salesOverview,
-    {key:"gsv",title:"新品 GSV",actual:totals.gsvCents/1e6,goal:18000 * (period.annual ? 4 : 1),
+    ...(mode === "month" ? [] : [{
+      key:"newScale",title:"新品规模达成率",unit:"%",digits:1,
+      actual:scaleRate(totals,overallGoal),timeProgress:sy(selection),
+      parts:types.map(row=>({origin:row.origin,actual:scaleRate(row,newGoal(row.origin))}))
+    }]),
+    {key:"gsv",title:"新品 GSV",actual:totals.gsvCents/1e6,goal:overallGoal.gsv,
       digits:1,unit:"w",parts:types.map(p=>({origin:p.origin,actual:p.gsvCents/1e6}))},
     {key:"gsvShare",title:"新品GSV占比",unit:"%",digits:1,
       overallGsv:salesOverview.salesAmounts.sale,
       actual:synced_nspGsvShare(totals.gsvCents,allGsv),
       parts:types.map(p=>({origin:p.origin,actual:synced_nspGsvShare(p.gsvCents,allGsv)}))},
-    {key:"margin",title:"新品利润率",actual:totals.profitRate,goal:15,
+    {key:"margin",title:"新品利润率",actual:totals.profitRate,goal:overallGoal.margin,
       digits:1,unit:"%",parts:types.map(p=>({origin:p.origin,actual:p.profitRate}))}
   ];
   return name => {
@@ -7301,7 +7316,7 @@ function pmSalesAmount(value,unit="w") {
 function renderPmHeadline(business, assessments, label, period, mode) {
   const monthly = mode === "month";
   // 用原始值计算偏差，展示时沿用指标单位。
-  function deviation(actual, goal, unit, inTable = false) {
+  function deviation(actual, goal, unit, inTable = false, reference = "目标值") {
     let text = "—", tone = "neutral";
     if (Number.isFinite(actual) && Number.isFinite(goal)) {
       const diff = actual - goal;
@@ -7311,24 +7326,27 @@ function renderPmHeadline(business, assessments, label, period, mode) {
       tone = sign === "+" ? "positive" : sign === "-" ? "negative" : "neutral";
       text = sign + magnitude + unit;
     }
-    return `<span class="pm-head-delta" data-sign="${tone}" title="偏差 = 实际值 − 目标值"${inTable ? ' role="cell"' : ""}>${inTable ? "" : "偏差 "}<b>${text}</b></span>`;
+    return `<span class="pm-head-delta" data-sign="${tone}" title="偏差 = 实际值 − ${reference}"${inTable ? ' role="cell"' : ""}>${inTable ? "" : "偏差 "}<b>${text}</b></span>`;
   }
 
   function progress(key, title, actual, goal, unit, targetLabel) {
     const hasGoal = Number.isFinite(goal);
+    const byTime = key === "newScale";
+    const reference = byTime ? "时间进度" : "目标值";
     // 有正目标的利润率与 GSV 共用相对刻度，其余比例指标仍按 0–100% 展示。
     const scaleFloor = unit === "%" && (key !== "margin" || !(goal > 0)) ? 100 : 0;
-    return `<div class="pm-head-completion" title="${h(title)} · ${hasGoal ? "蓝条表示实际值，竖线表示目标值 " + targetLabel : "未配置目标"}">
+    return `<div class="pm-head-completion" title="${h(title)} · ${hasGoal ? "蓝条表示实际值，竖线表示" + reference + " " + targetLabel : "未配置目标"}">
       <div class="pm-head-comparison">
-        <span class="pm-head-goal">目标 <b>${targetLabel}</b></span>
-        ${deviation(actual,goal,unit)}
+        <span class="pm-head-goal">${byTime ? reference : "目标"} <b>${targetLabel}</b></span>
+        ${deviation(actual,goal,unit,false,reference)}
       </div>
       ${pmTargetRail(actual,goal,scaleFloor)}
     </div>`;
   }
-  function metric({key,title,actual,goal,digits,unit,parts,salesAmounts,overallGsv}, actualOnly) {
+  function metric({key,title,actual,goal,timeProgress,digits,unit,parts,salesAmounts,overallGsv}, actualOnly) {
     const rate = actualOnly ? null : salesAmounts ? actual : Number.isFinite(actual) && goal > 0 ? actual / goal * 100 : null;
-    const state = rate == null ? "empty" : rate >= 100 ? "met" : "below";
+    const comparison = Number.isFinite(timeProgress) && Number.isFinite(actual) ? actual - timeProgress : rate == null ? null : rate - 100;
+    const state = comparison == null ? "empty" : comparison >= 0 ? "met" : "below";
     const fmt = (value,precision=digits) => Number.isFinite(value) ? $(value,precision)+unit : "—";
     const columns = ["类型", salesAmounts ? "GSV 实际" : "实际"];
     const actualCell = (value,text,origin = "整体") => {
@@ -7336,10 +7354,11 @@ function renderPmHeadline(business, assessments, label, period, mode) {
       return `<button type="button" data-pm-performance-detail="${key}" aria-haspopup="dialog" aria-label="查看${origin}${title}明细，实际值${text}">${text}</button>`;
     };
     const split = parts.map(({origin,actual:result,amount,detail}) => {
+      const behind = Number.isFinite(timeProgress) && Number.isFinite(result) && result < timeProgress;
       const hint = detail && !actualOnly ? ` title="${h(detail)}"` : "";
       const value = salesAmounts ? $(amount / 1e6,1)+"w" : actualCell(result,fmt(result),origin);
       return `<div role="row" data-pm-origin="${origin}"${hint}>
-        <span role="rowheader">${origin}${salesAmounts ? '<span aria-hidden="true"> GSV</span>' : ""}</span><b role="cell">${value}</b>
+        <span role="rowheader">${origin}${salesAmounts ? '<span aria-hidden="true"> GSV</span>' : ""}</span><b role="cell"${behind ? ' class="pm-scale-behind"' : ""}>${value}</b>
       </div>`;
     }).join("");
     const breakdown = `<div class="pm-head-split" role="table" aria-label="${title}分类型统计">
@@ -7387,9 +7406,11 @@ function renderPmHeadline(business, assessments, label, period, mode) {
         ${breakdown}
       </section>`;
     }
+    const reference = timeProgress ?? goal;
+    const precision = timeProgress == null && Number.isInteger(goal) ? 0 : digits;
     return `<section data-pm-headline="${key}" data-result="${state}">
       ${heading}
-      ${progress(key,title,actual,goal,unit,fmt(goal,Number.isInteger(goal) ? 0 : digits))}
+      ${progress(key,title,actual,reference,unit,fmt(reference,precision))}
       ${breakdown}
     </section>`;
   }
@@ -9956,6 +9977,13 @@ function renderPmHeadlineHelp(panel, trigger) {
       ["自研、自选", "仅列出当前范围内有销售目标的产品截至统计日的 GSV。"],
       ["偏差", "实际值 − 目标值，按原始数值计算后再四舍五入。"]
     ]);
+  } else if (key === "newScale") {
+    explain("（新品 GSV × 实际利润率）÷（新品 GSV 目标 × 目标利润率）× 100%", [
+      ["统计范围", span + "截至 " + pmCutoff + "，按所选链群统计，最高计 100%。缺少实绩或目标无效时显示「—」。"],
+      ["自研、自选", "分别按各自的新品实绩和目标计算。整体达成率使用整体实绩和目标。"],
+      ["时间进度", "所选周期已过天数占总天数的比例，竖线标出当前进度。"],
+      ["偏差", "新品规模达成率减去时间进度。低于时间进度的分类达成率标红。"]
+    ]);
   } else if (key === "gsvShare") {
     explain("新品 GSV ÷ 同期全部商品 GSV × 100%", [
       ["统计范围", (pmMonthly === "true" ? "本月" : span) + "截至 " + pmCutoff + "，按所选链群统计。与本栏新品 GSV 的统计范围一致。各占比按原始金额计算后分别四舍五入。"],
@@ -11515,7 +11543,7 @@ function pbNspLive_nspProgressKpi(e,t,n,a,s){const r=Number.isFinite(n)?sy(a):nu
   <strong class="num${i<0?" target-missed":""}">${n===null?"—":$(n,s)+"%"}</strong>
   ${o}
  </div>`}
-function pbNspLive_nspOperatingKpis(e,t){const{current:n,prior:a}=pbNspLive_nspSalesComparison(e,t),{categories:s,type:r}=pbNspLive_nspGoalScope(),i=pbNspLive_nspPeriodGoal(t.mode,De(t).end,s,r),o=[["sales","新品GSV",Ze],["margin","新品利润率",G],["share","新品GSV占比",G],["efficiency","新品品效",m=>$(m,1)+"w"],["averagePrice","新品平均单价",m=>$(m/100,2)]],c=i.gsv>0?Math.round(i.gsv*1e6):null,d=oy(n.sales,c),u=c&&i.margin>0&&Number.isFinite(n.sales)&&Number.isFinite(n.margin)?Ch(n.sales*n.margin,c*i.margin):null,p={gsvRate:pbNspLive_nspProgressKpi("gsvRate","新品GSV达成率",d,t,1),scale:pbNspLive_nspProgressKpi("scale","新品规模达成率",u,t,2)};for(const[m,f,g]of o){const pbNsLocal_h=n[m],y=m==="averagePrice"?"元":"",v=Ht(pbNsLocal_h,a[m]),A=!Number.isFinite(v)||Math.abs(v)<.05?"":v>0?"green":"red",S=jt(v),k=m==="sales"?i.gsv==null?null:Math.round(i.gsv*1e6):i[m],pbNsLocal_$=Number.isFinite(k);p[m]=`<div class="newmetric" data-nsp-operating="${m}" data-value="${pbNsLocal_h??""}">
+function pbNspLive_nspOperatingKpis(e,t){const{current:n,prior:a}=pbNspLive_nspSalesComparison(e,t),{categories:s,type:r}=pbNspLive_nspGoalScope(),i=pbNspLive_nspPeriodGoal(t.mode,De(t).end,s,r),o=[["sales","新品GSV",Ze],["margin","新品利润率",G],["share","新品GSV占比",G],["efficiency","新品品效",m=>$(m,1)+"w"],["averagePrice","新品平均单价",m=>$(m/100,2)]],c=i.gsv>0?Math.round(i.gsv*1e6):null,d=oy(n.sales,c),u=newScaleAchievement(n.sales,n.margin,c,i.margin),p={gsvRate:pbNspLive_nspProgressKpi("gsvRate","新品GSV达成率",d,t,1),scale:pbNspLive_nspProgressKpi("scale","新品规模达成率",u,t,2)};for(const[m,f,g]of o){const pbNsLocal_h=n[m],y=m==="averagePrice"?"元":"",v=Ht(pbNsLocal_h,a[m]),A=!Number.isFinite(v)||Math.abs(v)<.05?"":v>0?"green":"red",S=jt(v),k=m==="sales"?i.gsv==null?null:Math.round(i.gsv*1e6):i[m],pbNsLocal_$=Number.isFinite(k);p[m]=`<div class="newmetric" data-nsp-operating="${m}" data-value="${pbNsLocal_h??""}">
    <span${m==="sales"||m==="margin"?" data-metric-help-disabled":""}>${h(f)}${m==="sales"?pbNspLive_nspLeadIcon("operating"):m==="margin"?"":pbNspLive_nspKpiHelp(f)}</span>
    <strong class="num${pbNspLive_goalMissed(pbNsLocal_h,k)?" target-missed":""}">${pbNsLocal_h===null?"—":h(g(pbNsLocal_h))+(y?'<span class="unit">'+y+"</span>":"")}</strong>
    ${pbNsLocal_$?pbNspLive_nspGoalLine(m,pbNsLocal_h,i):""}
@@ -50313,6 +50341,31 @@ table.cw-cost-warning-table {
   #pb-management :is(.pm-head-business,.pm-head-products) { grid-template-columns:minmax(0,1fr); }
   #pb-management :is(.pm-head-business,.pm-head-products) > section + section { border-top:1px solid var(--pm-rule); }
   #pb-management :is(.pm-head-business,.pm-head-products) > section + section::before { content:none; }
+}
+
+#pb-management .pm-head-split b.pm-scale-behind,
+#pb-management [data-pm-headline=newScale][data-result=below] strong { color:var(--pm-red); }
+@container pm-closure (1480px <= width < 1680px) {
+  #pb-management .pm-head-business:has([data-pm-headline=newScale]) { --pm-stat-pad:12px; }
+}
+@container pm-closure (width >= 1480px) {
+  #pb-management .pm-head-business:has([data-pm-headline=newScale]) {
+    grid-template-columns:minmax(350px,1.18fr) repeat(4,minmax(0,1fr));
+  }
+}
+@container pm-closure (1050px <= width < 1480px) {
+  #pb-management .pm-head-business:has([data-pm-headline=newScale]) { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section { grid-column:span 3; }
+  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section:nth-child(n+3) {
+    grid-column:span 2; border-top:1px solid var(--pm-rule);
+  }
+  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section:nth-child(3)::before { content:none; }
+}
+@container pm-closure (655px <= width < 1050px) {
+  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section:first-child { grid-column:1/-1; }
+  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section:nth-child(2) { border-top:1px solid var(--pm-rule); }
+  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section:nth-child(3)::before { content:""; }
+  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section:nth-child(4)::before { content:none; }
 }
 
 /* 采购部汇总的两排经营指标，保留人员卡片原有密度。 */
