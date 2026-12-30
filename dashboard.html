@@ -2504,35 +2504,35 @@ html[data-dashboard-boot="error"] .boot-mark i{animation:none;background:#91a5c4
 <style id="selection-monthly-targets-style">
 
   :is(#selection-target-import-dialog,#supplier-target-import-dialog) [data-selection-import-confirm]:disabled { opacity: .55; cursor: not-allowed; }
-  #lt-system :is(#st-target-page, #selection-target-page, #savings-target-page,#procurement-sales-target-page, #turnover-target-page, #delivery-target-page) > .sm-target-head {
+  #lt-system :is(#st-target-page, #selection-target-page, #savings-target-page, #turnover-target-page, #delivery-target-page) > .sm-target-head {
     gap: 0 28px;
     min-width: 0;
   }
   @media (max-width: 860px) {
-    #lt-system :is(#st-target-page, #selection-target-page, #savings-target-page,#procurement-sales-target-page, #turnover-target-page, #delivery-target-page) > .sm-target-head {
+    #lt-system :is(#st-target-page, #selection-target-page, #savings-target-page, #turnover-target-page, #delivery-target-page) > .sm-target-head {
       display: flex;
       flex-wrap: wrap;
       gap: 0 12px;
       height: auto;
       padding: 10px 14px 0;
     }
-    #lt-system :is(#st-target-page, #selection-target-page, #savings-target-page,#procurement-sales-target-page, #turnover-target-page, #delivery-target-page) .sm-page-title {
+    #lt-system :is(#st-target-page, #selection-target-page, #savings-target-page, #turnover-target-page, #delivery-target-page) .sm-page-title {
       padding: 5px 0;
     }
-    #lt-system :is(#st-target-page, #selection-target-page, #savings-target-page,#procurement-sales-target-page, #turnover-target-page, #delivery-target-page) .sm-page-tabs {
+    #lt-system :is(#st-target-page, #selection-target-page, #savings-target-page, #turnover-target-page, #delivery-target-page) .sm-page-tabs {
       order: 2;
       flex: 1 1 100%;
       height: 42px;
       gap: clamp(12px, 3vw, 22px);
     }
   }
-  :is(#selection-target-page,#savings-target-page,#procurement-sales-target-page) .selection-target-period {
+  :is(#selection-target-page,#savings-target-page) .selection-target-period {
     display: flex;
     align-items: center;
     gap: 8px;
     margin-inline-start: auto;
   }
-  :is(#selection-target-page,#savings-target-page,#procurement-sales-target-page) .selection-target-period select {
+  :is(#selection-target-page,#savings-target-page) .selection-target-period select {
     min-height: 34px;
     min-width: 82px;
   }
@@ -2702,58 +2702,6 @@ html[data-dashboard-boot="error"] .boot-mark i{animation:none;background:#91a5c4
   #savings-target-page .st-goal-matrix .st-summary-row > .savings-total {color:#243d5a; font-weight:600; background:#f8fbff;}
   #savings-target-page .st-goal-matrix .selection-target-subject {width:176px;}
   #savings-target-page .st-goal-matrix[data-mode="month"] {min-width:1388px;}
-  #procurement-sales-target-page .sales-goal-footer {
-    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px 16px;
-    margin-top:12px; font-size:13px; line-height:1.65; color:var(--muted);
-  }
-  #procurement-sales-target-page [role="status"] { color:var(--blue); }
-  #procurement-sales-target-page [role="alert"] { margin:6px 0 0; font-size:13px; color:var(--red); }
-  #procurement-sales-target-page .sales-goal-scroll {
-    scroll-padding-inline:132px 96px;
-    overflow-x:auto; border:1px solid var(--line); border-radius:var(--radius-table,7px);
-  }
-  #procurement-sales-target-page table {
-    border-collapse:separate; border-spacing:0; table-layout:fixed; width:100%; min-width:1240px;
-    font-size:var(--type-data,13px); color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap;
-  }
-  #procurement-sales-target-page :is(td,th) { padding:10px 8px; text-align:center; border:0; }
-  #procurement-sales-target-page thead th { height:42px; background:var(--color-canvas,#f5f8fd); font-weight:500; color:var(--muted); }
-  #procurement-sales-target-page thead tr:first-child th { font-size:14px; font-weight:600; color:var(--ink); }
-  #procurement-sales-target-page :is(tbody tr > *, thead tr + tr th) { border-top:1px solid var(--line); }
-  #procurement-sales-target-page :is(th[scope=colgroup],thead tr+tr th:nth-child(odd),td:nth-child(even)) { border-left:1px solid var(--line); }
-  #procurement-sales-target-page :is(th[rowspan]:first-child,th[scope=row]) {
-    position:sticky; left:0; z-index:1; padding-left:16px; text-align:left; box-shadow:1px 0 var(--line);
-  }
-  #procurement-sales-target-page tbody th { background:white; font-size:14px; font-weight:500; }
-  #procurement-sales-target-page .procurement-target-action {
-    position:sticky; right:0; z-index:1; width:96px; background:white; box-shadow:-1px 0 #e9eef6;
-  }
-  #procurement-sales-target-page thead th.procurement-target-action { z-index:3; background:#f5f7fb; }
-  #procurement-sales-target-page .procurement-target-action button { font-size:13px; font-weight:400; }
-  @media (max-width:720px) {
-    #procurement-sales-target-page table .procurement-target-action { position:static; }
-    #procurement-sales-target-page .sales-goal-scroll { scroll-padding-inline-end:0; }
-  }
-  #procurement-sales-target-page tr[data-sales-scope=all] > * { background:var(--color-primary-soft,#edf5ff); }
-  #procurement-sales-target-page tr[data-sales-scope=all] th { color:var(--blue); font-weight:600; }
-  #procurement-sales-target-page tbody tr:not(:first-child):is(:hover,:focus-within) > * { background:var(--color-surface-soft,#f8fbff); }
-  #procurement-sales-target-page thead tr th.sales-annual { background:#edf4ff; color:var(--blue); }
-  #procurement-sales-target-page td.sales-annual { text-align:right; padding-right:16px; background:#f8fbff; font-size:14px; font-weight:500; }
-  #lt-system #procurement-sales-target-page .lt-target-input {
-    width:100%; min-width:0; box-sizing:border-box; text-align:right; font-size:14px;
-    appearance:textfield; font-variant-numeric:tabular-nums; padding:5px 10px;
-  }
-  #procurement-sales-target-page input::-webkit-inner-spin-button { appearance:none; }
-  #procurement-sales-target-page input::placeholder { color:var(--muted); }
-  #procurement-sales-target-page table tbody th[scope=row] { color:var(--ink); }
-  #procurement-sales-target-page table tbody tr[data-sales-scope=all] th { color:var(--blue); }
-  #lt-system #procurement-sales-target-page input[data-sales-field=gsv] { padding-inline:5px; }
-  @media(max-width:480px) {
-    #lt-system .sm-target-head:has(#procurement-sales-target-page-tab) .sm-page-tabs { overflow-x:auto; gap:12px; }
-    #lt-system .sm-target-head:has(#procurement-sales-target-page-tab) .sm-page-tabs button { flex-shrink:0; }
-  }
-  #lt-system #procurement-sales-target-page input:focus { border-color:var(--blue); outline:2px solid #1677ff1a; }
-  #lt-system #procurement-sales-target-page input[aria-invalid=true] { border-color:var(--red); }
   #savings-target-page .lt-target-autosave [role="status"] {color:var(--blue);}
   :is(#selection-target-import-review,#supplier-target-import-review).cec-dialog {
     width:min(1320px, calc(100vw - 32px)) !important; max-width:1320px !important;
@@ -7007,100 +6955,13 @@ function pmProjectBuyers() {
   return { byProject, costProjects, uniqueBuyer, memberBuyer };
 }
 
-// 采购部的季度目标仅用于关键指标大盘。销售达成管控仍提供各范围的实绩和默认目标。
-const procurementSalesTargetKey = "procurement-sales-targets-v1";
-let procurementSalesBackup;
-function procurementSalesSnapshot() {
-  const raw = procurementSalesBackup ?? localStorage.getItem(procurementSalesTargetKey);
-  const values = JSON.parse(raw || "{}")?.values;
-  if (raw && (!values || typeof values !== "object" || Array.isArray(values))) throw Error("销售目标格式异常");
-  return {raw, values:values || {}};
-}
-
-function procurementSalesBase(selection) {
+// 新品占比旁的整体 GSV 仍取销售实绩。月度按公司汇总，季度和年度跟随所选链群。
+function pmOverallGsv(selection,chain) {
   return _o(selection, () => {
     const groups = wm();
-    const byScope = new Map([["all",sl(Sh(groups.flat(),"公司整体"))]]);
-    // 销售明细的链群顺序与筛选栏不同，按来源索引匹配。
-    groups.forEach((rows,i) => byScope.set(U[i],sl(Sh(rows,U[i]))));
-    return byScope;
+    const index = selection.mode === "month" ? -1 : U.indexOf(chain);
+    return Sh(index < 0 ? groups.flat() : groups[index],index < 0 ? "公司整体" : chain).sale;
   }, "sales");
-}
-
-// 2026、2027 复用季度初值。每项为 [GSV（万元）, 利润率（%）]，保存值按年、范围和季度独立覆盖。
-const procurementSalesDefaults = {
-  all: [[109005.6471,13.24], [187484.5459,13.24], [138723.302,13.24], [219564.544,13.24]],
-  "环境": [[25632,13.6], [92432,13.2], [33096,14], [76414,12.5]],
-  "清洁": [[43612,13.4], [43359,14], [52106,13.6], [74839,13.6]],
-  "厨电": [[18339,12.6], [15078,13.5], [16543,13.7], [30353,13.4]],
-  "个护&健康": [[20556,12.8], [35307,12.5], [35915,12.6], [36420,13.2]]
-};
-function procurementSalesInitial(year, scope, quarter) {
-  if (![2026,2027].includes(Number(year))) return;
-  const goal = procurementSalesDefaults[scope]?.[quarter-1];
-  if (goal) return {target:goal[0], targetMargin:goal[1]};
-}
-function procurementSalesQuarter(values, year, scope, quarter, base) {
-  const key = [year,scope,quarter].join("|");
-  const defaults = procurementSalesInitial(year,scope,quarter) ?? base;
-  return {
-    target:values[key+"|gsv"] ?? defaults.target,
-    targetMargin:values[key+"|margin"] ?? defaults.targetMargin
-  };
-}
-
-function procurementSalesAnnual(quarters) {
-  const target = quarters.reduce((sum,row) => sum + row.target, 0);
-  const weighted = quarters.reduce((sum,row) => sum + row.target * row.targetMargin, 0);
-  const complete = quarters.every(row => !row.target || Number.isFinite(row.targetMargin));
-  return {target:+target.toFixed(4), targetMargin:target > 0 && complete ? weighted / target : null};
-}
-
-function pmCompanySales(selection,chain) {
-  const {start,cutoff,end} = T(selection);
-  const monthly = selection.mode === "month";
-  const scope = !monthly && ce.chains.includes(chain) ? chain : "all";
-  const company = procurementSalesBase(selection).get(scope);
-  if (!monthly) {
-    const {year,value} = selection;
-    let values = {};
-    try { values = procurementSalesSnapshot().values; } catch { /* 保留原销售目标 */ }
-    const goal = selection.mode === "year"
-      ? procurementSalesAnnual([1,2,3,4].map(q => procurementSalesQuarter(values,year,scope,q,
-          procurementSalesBase({mode:"quarter",year,value:q}).get(scope))))
-      : procurementSalesQuarter(values,year,scope,value,company);
-    company.target = goal.target;
-    company.targetMargin = goal.targetMargin;
-    company.scaleRate = Number.isFinite(company.actualMargin) && Number.isFinite(company.sale)
-      ? Ch(company.sale * company.actualMargin, goal.target * goal.targetMargin) : null;
-  }
-  const groups = new Map(pmLaunchOrigins.map(origin=>[origin,{sale:0,target:0}]));
-  const seen = new Set();
-  for (const product of cutoff < start ? [] : yt) {
-    if (scope !== "all" && qt(product) !== scope) continue;
-    if (!product.spuId || seen.has(product.spuId)) continue;
-    const group = groups.get(quoteProductTypes.get(product.developmentType));
-    // 与产品详情的 GSV 目标适用范围一致，不把无目标老品的新品阈值当作销售目标。
-    if (!group || !(product.sampleTargets || product.cohort === "new")) continue;
-    if (!synced_kpmListedBy(We(product),cutoff,"all")) continue;
-    seen.add(product.spuId);
-    const {targetCents} = re(product,start,end);
-    if (!(targetCents > 0)) continue;
-    group.sale += re(product,start,cutoff).gsvCents;
-    group.target += targetCents;
-  }
-  const parts = Array.from(groups, ([origin,{sale,target}])=>({
-    origin, amount:sale,
-    detail:target > 0 ? `${origin}品实际 ${pmSalesAmount(sale/1e6)}，目标 ${pmSalesAmount(target/1e6)}` : "本期暂无适用的销售目标"
-  }));
-  return {
-    // 两个原始比值相乘后统一封顶。
-    key:"companySales", title:selection.mode === "month" ? "公司 GSV" : "销售达成率", unit:"%", digits:1, actual:company.scaleRate, parts,
-    salesAmounts:{
-      sale:company.sale, target:company.target,
-      actualMargin:company.actualMargin, targetMargin:company.targetMargin
-    }
-  };
 }
 
 // 卡片和考核明细使用同一批系列，人员按整个系列的项目责任采购归属。
@@ -7253,13 +7114,11 @@ function pmNewPerformance(scope, { byProject, costProjects, uniqueBuyer, memberB
   const types = pmLaunchOrigins.map(origin => ({
     origin, ...sales(products.filter(row=>row.origin === origin))
   }));
-  const salesOverview = pmCompanySales(selection,chain);
   const categories = chain === "all" ? ce.chains : [chain];
   const newGoal = (origin = "") => pbNspLive_nspPeriodGoal(mode,salesStart,categories,origin);
   const overallGoal = newGoal();
   const scaleRate = (row, goal) => newScaleAchievement(row.gsvCents,row.profitRate,Math.round(goal.gsv * 1e6),goal.margin);
   const business = [
-    salesOverview,
     ...(mode === "month" ? [] : [{
       key:"newScale",title:"新品规模达成率",unit:"%",digits:1,
       actual:scaleRate(totals,overallGoal),timeProgress:sy(selection),
@@ -7268,7 +7127,7 @@ function pmNewPerformance(scope, { byProject, costProjects, uniqueBuyer, memberB
     {key:"gsv",title:"新品 GSV",actual:totals.gsvCents/1e6,goal:overallGoal.gsv,
       digits:1,unit:"w",parts:types.map(p=>({origin:p.origin,actual:p.gsvCents/1e6}))},
     {key:"gsvShare",title:"新品GSV占比",unit:"%",digits:1,
-      overallGsv:salesOverview.salesAmounts.sale,
+      overallGsv:pmOverallGsv(selection,chain),
       actual:synced_nspGsvShare(totals.gsvCents,allGsv),
       parts:types.map(p=>({origin:p.origin,actual:synced_nspGsvShare(p.gsvCents,allGsv)}))},
     {key:"margin",title:"新品利润率",actual:totals.profitRate,goal:overallGoal.margin,
@@ -7310,13 +7169,10 @@ function pmLaunchRate({passed,total}) {
   return total > 0 ? passed / total * 100 : null;
 }
 const pmLaunchOrigins = ["自研","自选"];
-function pmSalesAmount(value,unit="w") {
-  return Number.isFinite(value) ? $(value,Number.isInteger(value) ? 0 : 1)+unit : "—";
-}
 function renderPmHeadline(business, assessments, label, period, mode) {
   const monthly = mode === "month";
   // 用原始值计算偏差，展示时沿用指标单位。
-  function deviation(actual, goal, unit, inTable = false, reference = "目标值") {
+  function deviation(actual, goal, unit, reference) {
     let text = "—", tone = "neutral";
     if (Number.isFinite(actual) && Number.isFinite(goal)) {
       const diff = actual - goal;
@@ -7326,7 +7182,7 @@ function renderPmHeadline(business, assessments, label, period, mode) {
       tone = sign === "+" ? "positive" : sign === "-" ? "negative" : "neutral";
       text = sign + magnitude + unit;
     }
-    return `<span class="pm-head-delta" data-sign="${tone}" title="偏差 = 实际值 − ${reference}"${inTable ? ' role="cell"' : ""}>${inTable ? "" : "偏差 "}<b>${text}</b></span>`;
+    return `<span class="pm-head-delta" data-sign="${tone}" title="偏差 = 实际值 − ${reference}">偏差 <b>${text}</b></span>`;
   }
 
   function progress(key, title, actual, goal, unit, targetLabel) {
@@ -7338,51 +7194,40 @@ function renderPmHeadline(business, assessments, label, period, mode) {
     return `<div class="pm-head-completion" title="${h(title)} · ${hasGoal ? "蓝条表示实际值，竖线表示" + reference + " " + targetLabel : "未配置目标"}">
       <div class="pm-head-comparison">
         <span class="pm-head-goal">${byTime ? reference : "目标"} <b>${targetLabel}</b></span>
-        ${deviation(actual,goal,unit,false,reference)}
+        ${deviation(actual,goal,unit,reference)}
       </div>
       ${pmTargetRail(actual,goal,scaleFloor)}
     </div>`;
   }
-  function metric({key,title,actual,goal,timeProgress,digits,unit,parts,salesAmounts,overallGsv}, actualOnly) {
-    const rate = actualOnly ? null : salesAmounts ? actual : Number.isFinite(actual) && goal > 0 ? actual / goal * 100 : null;
-    const comparison = Number.isFinite(timeProgress) && Number.isFinite(actual) ? actual - timeProgress : rate == null ? null : rate - 100;
-    const state = comparison == null ? "empty" : comparison >= 0 ? "met" : "below";
+  function metric({key,title,actual,goal,timeProgress,digits,unit,parts,overallGsv}, actualOnly) {
+    const rate = !actualOnly && Number.isFinite(actual) && goal > 0 ? actual / goal * 100 : null;
+    const reference = timeProgress ?? goal;
+    const state = !Number.isFinite(reference) || !Number.isFinite(actual) ? "empty" : actual >= reference ? "met" : "below";
     const fmt = (value,precision=digits) => Number.isFinite(value) ? $(value,precision)+unit : "—";
-    const columns = ["类型", salesAmounts ? "GSV 实际" : "实际"];
+    const columns = ["类型", "实际"];
     const actualCell = (value,text,origin = "整体") => {
       if ((key !== "salesSuccess" && key !== "costPass") || !Number.isFinite(value)) return text;
       return `<button type="button" data-pm-performance-detail="${key}" aria-haspopup="dialog" aria-label="查看${origin}${title}明细，实际值${text}">${text}</button>`;
     };
-    const split = parts.map(({origin,actual:result,amount,detail}) => {
+    const split = parts.map(({origin,actual:result,detail}) => {
       const behind = Number.isFinite(timeProgress) && Number.isFinite(result) && result < timeProgress;
       const hint = detail && !actualOnly ? ` title="${h(detail)}"` : "";
-      const value = salesAmounts ? $(amount / 1e6,1)+"w" : actualCell(result,fmt(result),origin);
+      const value = actualCell(result,fmt(result),origin);
       return `<div role="row" data-pm-origin="${origin}"${hint}>
-        <span role="rowheader">${origin}${salesAmounts ? '<span aria-hidden="true"> GSV</span>' : ""}</span><b role="cell"${behind ? ' class="pm-scale-behind"' : ""}>${value}</b>
+        <span role="rowheader">${origin}</span><b role="cell"${behind ? ' class="pm-scale-behind"' : ""}>${value}</b>
       </div>`;
     }).join("");
     const breakdown = `<div class="pm-head-split" role="table" aria-label="${title}分类型统计">
       <div role="row">${columns.map(column=>`<span role="columnheader">${column}</span>`).join("")}</div>
       ${split}
     </div>`;
-    if (salesAmounts && actualOnly) {
-      const sale = Number.isFinite(salesAmounts.sale) ? $(salesAmounts.sale,1)+"<em>万元</em>" : "—";
-      return `<section data-pm-headline="companySales">
-        <div class="pm-head-main">
-          <h4>${title}${pmNewHelp(key,title)}</h4>
-          <div class="pm-head-value"><strong>${sale}</strong></div>
-          <span class="pm-sales-margin">利润率 <b>${fmt(salesAmounts.actualMargin)}</b></span>
-        </div>
-        ${breakdown}
-      </section>`;
-    }
     const heading = `<div class="pm-head-main">
       <h4>${title}${pmNewHelp(key,title)}</h4>
       <div class="pm-head-value"><strong>${actualCell(actual,!Number.isFinite(actual) ? "—" : $(actual,digits)+(unit==="%" ? "%" : "<em>"+unit+"</em>"))}</strong></div>
-      ${!salesAmounts && rate != null ? `<span class="pm-head-rate">达成率 ${$(rate,1)}%</span>` : ""}
+      ${rate != null ? `<span class="pm-head-rate">达成率 ${$(rate,1)}%</span>` : ""}
     </div>`;
     if (key === "gsvShare") {
-      const amount = monthly && Number.isFinite(overallGsv) ? $(overallGsv,1)+"万元" : pmSalesAmount(overallGsv,"万元");
+      const amount = Number.isFinite(overallGsv) ? $(overallGsv,monthly || !Number.isInteger(overallGsv) ? 1 : 0)+"万元" : "—";
       const hint = Number.isFinite(actual) ? "竖线表示当前新品 GSV 占比 "+fmt(actual) : "暂无新品 GSV 占比";
       return `<section data-pm-headline="gsvShare">
         ${heading}
@@ -7394,19 +7239,6 @@ function renderPmHeadline(business, assessments, label, period, mode) {
       </section>`;
     }
     if (actualOnly) return `<section data-pm-headline="${key}">${heading}${breakdown}</section>`;
-    if (salesAmounts) {
-      return `<section data-pm-headline="companySales" data-result="${state}">
-        <div class="pm-sales-overview">${heading}
-          <div class="pm-head-target pm-sales-targets" role="table" aria-label="销售实际、目标与偏差">
-            <div role="row" class="pm-sales-head"><small role="columnheader" aria-label="指标"></small><small role="columnheader">实际</small><small role="columnheader">目标</small><small role="columnheader">偏差</small></div>
-            <div role="row" class="pm-sales-pair"><b role="rowheader">GSV</b><small role="cell">${pmSalesAmount(salesAmounts.sale,"万元")}</small><small role="cell">${Number.isFinite(salesAmounts.target) ? salesAmounts.target.toLocaleString("zh-CN",{maximumFractionDigits:4})+"万元" : "—"}</small>${deviation(salesAmounts.sale,salesAmounts.target,"万元",true)}</div>
-            <div role="row" class="pm-sales-pair"><b role="rowheader">利润率</b><small role="cell">${fmt(salesAmounts.actualMargin)}</small><small role="cell">${Number.isFinite(salesAmounts.targetMargin) ? salesAmounts.targetMargin.toLocaleString("zh-CN",{minimumFractionDigits:1,maximumFractionDigits:2})+"%" : "—"}</small>${deviation(salesAmounts.actualMargin,salesAmounts.targetMargin,"%",true)}</div>
-          </div>
-        </div>
-        ${breakdown}
-      </section>`;
-    }
-    const reference = timeProgress ?? goal;
     const precision = timeProgress == null && Number.isInteger(goal) ? 0 : digits;
     return `<section data-pm-headline="${key}" data-result="${state}">
       ${heading}
@@ -9962,22 +9794,7 @@ function renderPmHeadlineHelp(panel, trigger) {
       Nt(definitions, "dd", text);
     }
   }
-  if (key === "companySales" && pmMonthly === "true") {
-    explain("公司当月实际 GSV 和利润率", [
-      ["统计范围", "取「销售达成管控」中的公司整体数据，截至 " + pmCutoff + "，不随链群筛选变化。"],
-      ["自研、自选", "按产品类型分别汇总纳入销售考核的产品当月 GSV。"]
-    ]);
-  } else if (key === "companySales") {
-    explain("销售达成率 = GSV 达成率 × 利润率达成率", [
-      ["GSV 达成率", "实际 GSV ÷ 完整周期目标 GSV"],
-      ["利润率达成率", "实际利润率 ÷ 目标利润率"],
-      ["统计范围", "选择全部时使用部门整体数据，选择链群时仅统计该链群。实际值来自「销售达成管控」。"],
-      ["目标取值", "使用「采购部目标」中的销售达成目标，未设置时取初始值或「销售达成管控」的对应目标。年度 GSV 目标为四个季度之和，年度利润率目标按各季度目标 GSV 加权。"],
-      ["计算规则", "两项达成率按原始数据计算，相乘后最高计 100%。缺少实际值、目标值或目标为 0 时显示「—」。"],
-      ["自研、自选", "仅列出当前范围内有销售目标的产品截至统计日的 GSV。"],
-      ["偏差", "实际值 − 目标值，按原始数值计算后再四舍五入。"]
-    ]);
-  } else if (key === "newScale") {
+  if (key === "newScale") {
     explain("（新品 GSV × 实际利润率）÷（新品 GSV 目标 × 目标利润率）× 100%", [
       ["统计范围", span + "截至 " + pmCutoff + "，按所选链群统计，最高计 100%。缺少实绩或目标无效时显示「—」。"],
       ["自研、自选", "分别按各自的新品实绩和目标计算。整体达成率使用整体实绩和目标。"],
@@ -9987,7 +9804,7 @@ function renderPmHeadlineHelp(panel, trigger) {
   } else if (key === "gsvShare") {
     explain("新品 GSV ÷ 同期全部商品 GSV × 100%", [
       ["统计范围", (pmMonthly === "true" ? "本月" : span) + "截至 " + pmCutoff + "，按所选链群统计。与本栏新品 GSV 的统计范围一致。各占比按原始金额计算后分别四舍五入。"],
-      ["整体 GSV", "与销售达成卡片的实际 GSV 一致。占比沿用商品明细的统计口径，竖线标出当前占比。"],
+      ["整体 GSV", "取销售实绩，月度按公司汇总，季度和年度跟随所选链群。占比沿用商品明细的统计口径，竖线标出当前占比。"],
       ["自研、自选", "分别用自研、自选新品 GSV 除以同一范围的全部商品 GSV。未分类新品只计入总占比。"]
     ]);
   } else if (key === "onTimeLaunch") {
@@ -11794,7 +11611,7 @@ function rX(e){const t={...H,type:[]},n=Th(dl(e,t),t),a=[["all","全部"],...Obj
  </div><div id="pp-ai" class="pp-ai"></div>`),e.addEventListener("keydown",iX)}}l(EX,"ppMount");function DX(){const e=synced_ppTableScrollLeft();H.type.includes("品质整改")||(H.correction=[]),EX(),b("#projects").classList.toggle("pp-chain-only",synced_ppUsesChainOnly());const t=pbProjectBoardRows(),n=dl(t);U3(t,n),b("#pp-filters").innerHTML=K_(n),Vo(b("#pp-filters")),oX(),$T("plan"),$T("started"),JR(n,t,e)}l(DX,"ppRender"),At=l(function(...e){const t=b("#projects");return t!==synced_gpe?(t.classList.remove("pp-main"),t.querySelectorAll(":scope>.pp-scope-tabs,#pp-layout,#pp-ai,.pp-snapshot-help").forEach(n=>n.remove()),t.querySelectorAll(".pp-legacy").forEach(n=>n.classList.remove("pp-legacy")),synced_fpe(...e)):D("projects",DX)},"renderProjects");function Rm(){D("projects",()=>{const e=pbProjectBoardRows();return JR(dl(e),e)})}l(Rm,"ppRefreshTable");function U3(e=pbProjectBoardRows(),t=dl(e)){b("#pp-overview").innerHTML=G_(t,e)}l(U3,"ppRenderOverview");function IX(e){const t=["data-pp-distribution","data-pp-blocker-dimension","data-pp-dept-dimension","data-pp-event-dimension"].find(a=>e.hasAttribute(a)),n=e.getAttribute(t);["type","category"].includes(n)&&(H.distribution=n,D("projects",U3),b("#pp-overview ["+t+'="'+n+'"]')?.focus({preventScroll:!0}))}l(IX,"ppSwitchChartDimension");function $T(e){const t=b("#pp-"+e+"-panel"),n=b('#pp-filters [aria-controls="pp-'+e+'-panel"]');let a=H[e]?.mode==="range"?"month":H[e]?.mode||"year",s=H[e]?.year||+Mt().slice(0,4);const r=l(()=>{const c=n.getBoundingClientRect(),d=t.getBoundingClientRect();t.style.left=Math.max(8,Math.min(c.left,innerWidth-d.width-8))+"px",t.style.top=Math.max(8,c.bottom+8+d.height>innerHeight?c.top-d.height-8:c.bottom+8)+"px"},"position"),i=l(()=>{const c=s-4,d=Array.from({length:a==="year"?9:a==="quarter"?4:12},(u,p)=>a==="year"?c+p:p+1);t.innerHTML=`<nav class="nsp-launch-modes">${[["year","自然年"],["quarter","自然季度"],["month","自然月"]].map(([u,p])=>`<button type="button" data-pp-plan-mode="${u}" aria-pressed="${a===u}">${p}<span>›</span></button>`).join("")}</nav><div class="nsp-launch-calendar"><div class="nsp-launch-year"><button type="button" data-pp-plan-step="-1" aria-label="上一年">«</button><span>${a==="year"?c+"年 — "+(c+8)+"年":s+"年"}</span><button type="button" data-pp-plan-step="1" aria-label="下一年">»</button></div><div class="nsp-launch-options">${d.map(u=>`<button type="button" data-pp-plan-value="${u}">${a==="year"?u+"年":a==="quarter"?"第"+u+"季度":u+"月"}</button>`).join("")}</div></div>`,t.matches(":popover-open")&&r()},"paint");n.onclick=()=>{if(t.matches(":popover-open")){t.hidePopover();return}i(),t.showPopover(),r()},t.onclick=c=>{const d=c.target.closest("button");if(d){if(d.dataset.ppPlanMode)a=d.dataset.ppPlanMode,i();else if(d.dataset.ppPlanStep)s=Math.max(5,Math.min(9995,s+Number(d.dataset.ppPlanStep)*(a==="year"?9:1))),i();else if(d.dataset.ppPlanValue){const u=Number(d.dataset.ppPlanValue);H[e]={mode:a,year:a==="year"?u:s,value:a==="year"?1:u},t.hidePopover(),H.page=1,At()}}},t.addEventListener("toggle",()=>n.setAttribute("aria-expanded",String(t.matches(":popover-open"))));let o;t.addEventListener("toggle",()=>{o?.abort(),t.matches(":popover-open")&&(o=new AbortController,window.addEventListener("resize",r,{signal:o.signal}),document.addEventListener("scroll",c=>{t.contains(c.target)||t.hidePopover()},{capture:!0,signal:o.signal}))})}l($T,"ppBindPlan"),document.addEventListener("change",e=>{const t=e.target.closest("#projects.pp-main [data-pp-filter]");t&&(H[t.dataset.ppFilter]=Be(dt(t)),t.dataset.ppFilter==="department"&&(H.riskDepartment=H.department.length===1?H.department[0]:"全部"),H.page=1,["category","type"].includes(t.dataset.ppFilter)?(H.link=null,H.stage=[],At()):t.dataset.ppFilter==="projectState"?(H.link=null,At()):(["riskLight","department"].includes(t.dataset.ppFilter)&&D("projects",U3),Rm()))}),document.addEventListener("input",e=>{const t=e.target.closest("#projects.pp-main [data-pp-search]");t&&(H.query=t.value,H.page=1,Rm())}),document.addEventListener("click",e=>{const t=e.target.closest("#projects.pp-main button");if(!t)return;const n=t.dataset;if(n.ppLightTab){H.light=n.ppLightTab==="all"||Ph(n.ppLightTab)?[]:[n.ppLightTab],H.link?.kind==="light"&&(H.link=null),H.page=1,At(),b('#pp-light-tabs [data-pp-light-tab="'+n.ppLightTab+'"]')?.focus({preventScroll:!0});return}if(n.ppTypeTab){XR(t,"type");return}if(n.ppCorrectionTab){XR(t,"correction");return}if(n.ppCategoryTab){XR(t,"category");return}if(n.ppGradeTab){XR(t,"grade");return}if(n.ppBlockerDepartment){if(t.getAttribute("aria-pressed")==="true")return;const a=t.closest(".pp-blocker-departments"),s=t.parentElement.scrollLeft;H.blockerDepartment=n.ppBlockerDepartment,a.outerHTML=D("projects",()=>synced_ppBlockerDepartmentChart(dl(pbProjectBoardRows())));const r=b('#pp-overview [data-pp-blocker-department][aria-pressed="true"]');r&&(r.parentElement.scrollLeft=s,r.focus({preventScroll:!0}));return}if(n.ppSort){H.sort={key:n.ppSort,direction:H.sort.key===n.ppSort&&H.sort.direction==="asc"?"desc":"asc"},H.page=1,Rm(),b('#pp-table-scroll [data-pp-sort="'+n.ppSort+'"]')?.focus({preventScroll:!0});return}if(n.ppView!==void 0||n.ppProject!==void 0){K("跳转项目详情");return}if(n.ppLedger!==void 0){Sy(t);return}if(n.ppPage){H.page=Number(n.ppPage),Rm();return}if(n.ppEvidence!==void 0){H.query="",H.link=null;const a=Number(n.ppEvidence);D("projects",()=>{const r=Th(dl(pbProjectBoardRows()));H.page=Math.floor(r.findIndex(i=>i.id===a)/10)+1}),At();const s=b('#pp-table-scroll [data-pp-ledger="'+a+'"]');s&&(s.scrollIntoView({block:"nearest",inline:"nearest"}),Sy(s));return}if(n.ppDistribution||n.ppBlockerDimension||n.ppDeptDimension||n.ppEventDimension){IX(t);return}if(n.ppLink==="light"){H.light=Ph(n.value)?[]:OR(n.value),H.link?.kind==="light"&&(H.link=null),H.page=1,At();return}if(["type","category"].includes(n.ppLink)){const a=n.ppLink;H[a]=H[a].length===1&&H[a][0]===n.value?[]:[n.value],H.link=null,H.stage=[],H.page=1,At();return}if(n.ppLink==="departmentRisk"){dX(t);return}if(n.ppLink){const a={kind:n.ppLink,value:n.value,type:n.type||"",...n.ppLink==="departmentRisk"?{department:H.riskDepartment}:{}};H.link=JSON.stringify(H.link)===JSON.stringify(a)?null:a,H.page=1,At();return}if(n.ppAiDepartment){H.link={kind:"department",value:n.ppAiDepartment},H.light=["红灯"],H.page=1,At();return}if(t.hasAttribute("data-pp-plan-clear")){H[n.ppPlanClear]=null,H.page=1,At();return}if(t.hasAttribute("data-pp-reset")){for(const a of["category","type","brand","light","riskLight","stage","department"])H[a]=[];H.projectState=["进行中"],H.grade="",H.query="",H.plan=null,H.actual=null,H.started=null,H.link=null,H.blockerDepartment="",H.riskDepartment="全部",H.page=1,H.sort={key:"plan",direction:"asc"},At()}}),window.projectPanoramaAudit=()=>D("projects",()=>{const e=dl(pbProjectBoardRows()),t=synced_ppUsesChainOnly()?[]:Array.from(synced_ppBlockerDepartmentCounts(e),([n,{groups:a}])=>({department:n,types:Object.fromEntries(a)}));return{state:{...H},scope:e,detailScope:IR(e),filtered:Th(e),cutoff:T().cutoff,blockers:t}});
 function ST(e){const t=Og(e);return t.state==="complete"?`<span class="lt-amount">${$(t.value)}</span>`:'<span class="lt-unconfigured">—</span>'}l(ST,"ltSummaryCell");function LX(e,t,a){const r=e===null||Ig(e),n=Wn[t].name+" Q"+(a+1);return`<input type="number" min="0" max="${kt.category===3?199998:99999}" step="1" value="${h(e??"")}" data-lt-number="${t}:${a}" data-lt-year="${kt.year}" data-lt-category-index="${kt.category}" aria-label="${n}目标数" class="lt-target-input${e===null?" lt-input-empty":""}" ${r?"":'aria-invalid="true"'}>`}l(LX,"ltQuarterCell");function OX(){const e=wo(kt.year)[kt.category];return`<table class="lt-quarter-table"><thead><tr><th scope="col">计划</th>${[1,2,3,4].map(t=>`<th scope="col">Q${t}</th>`).join("")}<th scope="col">年度目标</th></tr></thead><tbody>${Wn.map((t,a)=>`<tr><th scope="row">${t.name}</th>${e[a].map((r,n)=>`<td>${LX(r,a,n)}</td>`).join("")}<td data-lt-row-total="${a}">${ST(e[a])}</td></tr>`).join("")}</tbody></table>`}l(OX,"ltQuarterTable");function CT(){b("#lt-error").textContent=kt.error}l(CT,"ltRenderFeedback");function Ry(){b("#lt-year").value=String(kt.year),b("#lt-categories").innerHTML=ws.map((e,t)=>`<button type="button" role="tab" data-lt-category="${t}" aria-selected="${t===kt.category}" class="${t===kt.category?"active":""}">${e}</button>`).join(""),b("#lt-table").innerHTML=OX(),CT()}l(Ry,"ltRenderPage");const Tm=new Map,Id=document.createElement("main");Id.id="lt-system",Id.hidden=!0,Id.setAttribute("aria-label","系统管理"),Id.innerHTML='<aside class="lt-sidebar" aria-label="系统管理菜单"></aside><section class="lt-content" id="sm-content"></section>',b("main.page").after(Id);let Xi="",H3=!1;function ul(e,t,a=""){return`<button type="button" class="sm-data-action sm-data-${e}" ${a}><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="${e==="import"?"M8 11V2m-3 3 3-3 3 3":"M8 2v9m-3-3 3 3 3-3"}M2 10v4h12v-4"/></svg><span>${h(t)}</span></button>`}l(ul,"smDataAction");
 const systemTargetGroups = [
-  {title:"采购部目标", ids:["st-target-page", "selection-target-page", "savings-target-page", "procurement-sales-target-page"]},
+  {title:"采购部目标", ids:["st-target-page", "selection-target-page", "savings-target-page"]},
   {title:"产品中心目标", ids:["pt-business-page", "pt-people-page"]}
 ];
 const systemTargetGroup = page => systemTargetGroups.find(group => group.ids.includes(page?.id));
@@ -13168,173 +12985,6 @@ function procurementSavingsFiles({getYear, read, commit, done}) {
 }
 
 const procurementKpiYears = [...new Set([2024,2025,2026,2027,...mr(1)])].sort((a,b)=>a-b);
-
-(() => {
-  const route = "#system-procurement-sales-targets";
-  const scopes = ["all", ...ce.chains];
-  const label = scope => scope === "all" ? "采购部整体" : scope;
-  const quarters = [1,2,3,4];
-  const fields = [
-    {key:"gsv", name:"GSV", unit:"万元", source:"target"},
-    {key:"margin", name:"利润率", unit:"%", source:"targetMargin"}
-  ];
-  const pane = zm({
-    route, id:"procurement-sales-target-page", title:"销售达成目标", group:"目标管理", menuOrder:40,
-    markup:`<header class="lt-page-head sm-target-head">
-        <h2 class="sm-page-title">采购部目标</h2>
-        <label class="selection-target-period lt-year-field"><select id="procurement-sales-year" aria-label="销售达成目标年度">
-          ${[...procurementKpiYears].reverse().map(year=>`<option value="${year}">${year} 年</option>`).join("")}
-        </select></label>
-      </header>
-      <section class="lt-panel" data-preserve-terms>
-        <form novalidate autocomplete="off" data-preserve-terms>
-          <div class="sales-goal-scroll" tabindex="0" role="region" aria-label="销售目标配置表">
-            <table aria-describedby="sales-goal-annual">
-              <colgroup><col style="width:132px"></colgroup>
-              ${quarters.map(()=>'<colgroup><col style="width:10%"><col></colgroup>').join("")}
-              <colgroup><col style="width:11%"></colgroup>
-              <colgroup><col style="width:96px"></colgroup>
-              <thead>
-                <tr><th scope="col" rowspan="2">部门 / 链群</th>
-                  ${quarters.map(q=>`<th scope="colgroup" colspan="2">Q${q}</th>`).join("")}
-                  <th scope="colgroup" class="sales-annual">年度汇总</th>
-                  <th scope="col" rowspan="2" class="procurement-target-action">操作</th></tr>
-                <tr>${quarters.map(()=>fields.map(f=>`<th scope="col">${f.name}（${f.unit}）</th>`).join("")).join("")}
-                  <th scope="col" class="sales-annual">GSV（万元）</th></tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-          <div class="sales-goal-footer">
-            <span id="sales-goal-annual">年度 GSV 为四个季度的目标之和。</span>
-            <span role="status" aria-live="polite"></span>
-          </div>
-          <p role="alert" hidden></p>
-        </form>
-      </section>`,
-    onShow:render
-  });
-  const form = pane.querySelector("form");
-  const body = form.querySelector("tbody");
-  const picker = pane.querySelector("select");
-  let year = Number(Mt().slice(0,4));
-  let base = [];
-  const notify = () => window.dispatchEvent(new Event("pb-sales-targets-changed"));
-
-  function annual(values) {
-    for (const row of body.rows) {
-      const scope = row.dataset.salesScope;
-      const goals = quarters.map(q=>procurementSalesQuarter(values,year,scope,q,base[q-1].get(scope)));
-      const {target} = procurementSalesAnnual(goals);
-      row.querySelector("[data-total-gsv]").textContent = target.toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:4});
-    }
-  }
-  function render() {
-    if (autosave.hasChanges()) return;
-    picker.value = String(year);
-    let values;
-    try { values = procurementSalesSnapshot().values; }
-    catch {
-      body.replaceChildren();
-      autosave.resetFeedback("","无法读取销售达成目标，请检查浏览器存储后刷新页面。");
-      return;
-    }
-    base = quarters.map(value=>procurementSalesBase({year,mode:"quarter",value}));
-    body.innerHTML = scopes.map(scope=>`<tr data-sales-scope="${h(scope)}">
-      <th scope="row">${h(label(scope))}</th>
-      ${quarters.map(q=>fields.map(f=>{
-        const key = [year,scope,q,f.key].join("|");
-        const initial = procurementSalesInitial(year,scope,q)?.[f.source];
-        const fallback = initial ?? base[q-1].get(scope)[f.source];
-        const hint = Number.isFinite(fallback) ? String(+fallback.toFixed(f.key === "gsv" ? 4 : 2)) : "—";
-        const value = Number.isFinite(values[key]) ? values[key] : initial ?? "";
-        return `<td><input type="number" inputmode="decimal" min="0" ${f.key === "margin" ? 'max="100" step="0.01"' : 'step="0.0001"'}
-          class="lt-target-input" data-quarter="${q}" data-sales-field="${f.key}" name="${h(key)}"
-          aria-label="${h(label(scope))} ${year}年 Q${q} ${f.name}目标（${f.unit}）"
-          placeholder="${hint}" value="${value}"></td>`;
-      }).join("")).join("")}
-      <td class="sales-annual" data-total-gsv></td>
-      ${procurementTargetHistoryAction(year+"|"+scope,year+" 年 · "+label(scope))}
-    </tr>`).join("");
-    form.querySelector("table").setAttribute("aria-label",year+"年季度销售目标");
-    annual(values);
-    autosave.resetFeedback("");
-  }
-  let edit;
-  form.addEventListener("focusin",event=>{
-    if (event.target.matches("[data-sales-field]")) edit = {input:event.target};
-  });
-  function persist(edits) {
-    const {raw,values} = procurementSalesSnapshot();
-    const history = readProcurementTargetHistory(raw);
-    const current = edits.length === 1 && edit?.input === edits[0] ? edit : null;
-    const changes = edits.map(input=>{
-      const scope = input.closest("tr").dataset.salesScope;
-      const q = Number(input.dataset.quarter);
-      const metric = fields.find(f=>f.key === input.dataset.salesField);
-      const initial = procurementSalesInitial(year,scope,q)?.[metric.source] ?? null;
-      const before = values[input.name] ?? initial;
-      if (!input.value) delete values[input.name];
-      else values[input.name] = input.valueAsNumber;
-      return {
-        scope:year+"|"+scope, field:"Q"+q+" · "+metric.name+"目标", metric:metric.key,
-        before, after:values[input.name] ?? initial
-      };
-    });
-    // 同一次聚焦内反复自动保存，只记录最初值和最后值。
-    const first = changes[0];
-    if (current && current.lastSaved === raw && history[0]?.scope === first.scope && history[0].field === first.field) {
-      first.before = history.shift().before;
-    }
-    const text = JSON.stringify(buildProcurementTargetStore({values},history,changes));
-    const accepted = () => {
-      if (current) current.lastSaved = first.before === first.after ? undefined : text;
-      return values;
-    };
-    if (procurementSalesBackup == null) {
-      try { localStorage.setItem(procurementSalesTargetKey,text); return accepted(); }
-      catch (error) {
-        if (!["QuotaExceededError","SecurityError"].includes(error.name)) throw error;
-      }
-    }
-    return writeProcurementTargetBackup(raw,text,"sales",()=>procurementSalesSnapshot().raw)
-      .then(()=>{ procurementSalesBackup = text; return accepted(); });
-  }
-  const autosave = bindProcurementTargetAutosave(form,{
-    isValid:input=>input.validity.valid && (!input.value || (input.dataset.salesField === "gsv"
-      ? /^\d*\.?\d{0,4}$/.test(input.value) && Number.isSafeInteger(Math.round(input.valueAsNumber * 10000))
-      : /^\d*\.?\d{0,2}$/.test(input.value))),
-    valueRule:"填写有误。GSV 须为非负数，最多四位小数。利润率范围为 0% 至 100%，最多两位小数。",
-    formatSaveError:()=>"目标未保存，请检查浏览器存储后按回车重试。",
-    persist,
-    onSaved:values=>{ annual(values); notify(); }
-  });
-  bindProcurementTargetHistory(form,autosave,{
-    title:"销售达成目标变更记录",
-    readHistory:()=>readProcurementTargetHistory(procurementSalesSnapshot().raw),
-    formatValue:(value,record)=>record.metric === "margin" ? $(value,2)+"%"
-      : value.toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:4})+" 万元"
-  });
-  picker.addEventListener("change",async()=>{
-    if (!await autosave.flush() || autosave.hasChanges()) {
-      picker.value = String(year);
-      form.querySelector('[aria-invalid="true"]')?.focus();
-      return;
-    }
-    year = Number(picker.value);
-    render();
-  });
-  function refresh() {
-    if (Xi === route) render();
-    notify();
-  }
-  readProcurementTargetBackup("sales").then(text=>{
-    if (text != null && procurementSalesBackup == null) { procurementSalesBackup = text; refresh(); }
-  }).catch(()=>{});
-  window.addEventListener("storage",event=>{
-    if (event.key === procurementSalesTargetKey || event.key === null) refresh();
-  });
-})();
 
 (() => {
   const route = "#system-procurement-savings-targets";
@@ -47141,7 +46791,6 @@ table.cw-cost-warning-table {
   window.addEventListener("new-approval-updated", () => queueMicrotask(refreshQuoteView));
   window.addEventListener("pb-selection-targets-changed", refreshQuoteView);
   window.addEventListener("pb-savings-changed", refreshQuoteView);
-  window.addEventListener("pb-sales-targets-changed", refreshQuoteView);
   window.addEventListener("pb-supplier-targets-changed", refreshQuoteView);
   window.addEventListener("lifecycle-targets-updated", () => queueMicrotask(refreshQuoteView));
   function syncQuoteScoreMonth() {
@@ -50203,15 +49852,15 @@ table.cw-cost-warning-table {
 #pb-management :is(.pm-head-business,.pm-head-products) > section + section::before {
   content:""; position:absolute; inset:17px auto 17px 0; width:1px; background:var(--pm-rule);
 }
-#pb-management .pm-head-business > [data-pm-headline=companySales] {
-  /* 装饰仅铺在销售汇总底层，跟随栏宽缩放。 */
+#pb-management .pm-head-business > [data-pm-headline=newScale] {
+  /* 装饰仅铺在新品规模达成率底层，跟随栏宽缩放。 */
   background:
     radial-gradient(ellipse 24% 69% at 98% -18%, #75afff30 0 76%, #75afff19 77% 99%, transparent 100%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 452 42' preserveAspectRatio='none'%3E%3Cpath fill='%236daaff' fill-opacity='.12' d='M0 41Q130 3 304 42H0Z'/%3E%3Cpath fill='none' stroke='%235795e0' stroke-opacity='.25' d='M270 44Q351 11 456 24M285 47Q360 14 456 28M300 50Q369 17 456 32M315 53Q378 20 456 36M330 56Q387 23 456 40'/%3E%3C/svg%3E") center bottom / 100% 42px no-repeat,
     linear-gradient(110deg,#d7e9ff,#e5f1ff);
   box-shadow:inset -1px 0 #c7dcf7;
 }
-#pb-management .pm-head-business > [data-pm-headline=companySales] + section::before { content:none; }
+#pb-management .pm-head-business > [data-pm-headline=newScale] + section::before { content:none; }
 #pb-management .pm-head-main {
   display:flex; align-items:center; gap:5px clamp(7px,2.5cqi,13px); flex-wrap:wrap;
 }
@@ -50249,8 +49898,6 @@ table.cw-cost-warning-table {
   gap:4px 10px; line-height:21px; color:var(--pm-text-dim); font-size:var(--type-data,13px);
 }
 #pb-management .pm-head-comparison b { color:var(--pm-text-strong); font-weight:600; margin-left:3px; }
-#pb-management .pm-sales-margin { margin-left:auto; white-space:nowrap; color:var(--pm-text-dim); font-size:var(--pm-label); }
-#pb-management .pm-sales-margin b { color:var(--pm-text-strong); margin-left:3px; font-weight:600; }
 #pb-management .pm-new-headline .pm-progress-rail { display:block; height:7px; }
 #pb-management .pm-progress-rail {
   position:relative; height:6px; background:#e1eaf7; border-radius:4px;
@@ -50262,25 +49909,7 @@ table.cw-cost-warning-table {
   position:absolute; top:50%; transform:translate(-50%,-50%); width:2px; height:12px;
   border-radius:1px; background:#566f98; box-shadow:0 0 0 1px #fff;
 }
-#pb-management .pm-sales-overview {
-  flex:1; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:6px;
-}
-#pb-management [data-pm-headline=companySales] .pm-head-value strong { color:#225aba; }
-#pb-management [data-pm-headline=companySales][data-result=below] strong { color:var(--pm-red); }
-#pb-management .pm-sales-targets {
-  display:grid; grid-template-columns:max-content repeat(3,minmax(max-content,1fr));
-  gap:1px 6px; text-align:right; line-height:21px; color:var(--pm-text-dim); font-size:var(--type-data,13px);
-}
-#pb-management .pm-sales-targets > [role=row] { display:grid; grid-column:1/-1; grid-template-columns:subgrid; }
-#pb-management .pm-sales-targets small { font-size:inherit; }
-#pb-management .pm-sales-pair [role=cell] { white-space:nowrap; }
-@container pm-stat (width < 330px) {
-  #pb-management .pm-sales-targets { column-gap:4px; }
-  #pb-management .pm-sales-pair { font-size:11px; }
-}
-#pb-management .pm-sales-head { font-size:var(--pm-meta); }
-#pb-management .pm-sales-pair small:nth-child(2) { color:var(--pm-text-strong); font-weight:600; }
-#pb-management .pm-sales-pair > b { font-weight:500; text-align:left; }
+#pb-management [data-pm-headline=newScale] .pm-head-value strong { color:#225aba; }
 #pb-management .pm-head-delta { white-space:nowrap; color:var(--pm-text-dim); }
 #pb-management .pm-head-delta b { font-weight:500; }
 #pb-management .pm-head-delta[data-sign=positive] b { color:var(--pm-green); }
@@ -50300,7 +49929,7 @@ table.cw-cost-warning-table {
 #pb-management .pm-head-business .pm-head-split {
   padding-top:10px; border-top:1px solid var(--pm-rule);
 }
-#pb-management [data-pm-headline=companySales] .pm-head-split { border-color:#c2d9f5; }
+#pb-management [data-pm-headline=newScale] .pm-head-split { border-color:#c2d9f5; }
 #pb-management .pm-head-split > [role=row]:first-child {
   position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
 }
@@ -50318,7 +49947,7 @@ table.cw-cost-warning-table {
   #pb-management .pm-head-main { column-gap:5px; }
   #pb-management .pm-head-value strong { font-size:clamp(18px,6.6cqi,21px); }
   #pb-management .pm-head-rate { padding-inline:3px; }
-  #pb-management .pm-head-comparison, #pb-management .pm-sales-targets { font-size:var(--pm-meta); }
+  #pb-management .pm-head-comparison { font-size:var(--pm-meta); }
   #pb-management .pm-head-split b { font-size:var(--type-data,13px); }
   #pb-management .pm-head-split [data-pm-origin] { padding-inline:6px; }
   #pb-management .pm-head-split [data-pm-origin]:nth-child(2) { padding-inline:0 6px; }
@@ -50327,7 +49956,6 @@ table.cw-cost-warning-table {
 @container pm-stat (width < 262px) {
   #pb-management .pm-head-split { display:flex; flex-wrap:wrap; justify-content:space-between; }
   #pb-management .pm-head-split [data-pm-origin]:nth-child(n) { border:0; padding:0; }
-  #pb-management .pm-sales-targets { overflow-x:auto; }
 }
 @container pm-closure (1220px <= width < 1450px) {
   #pb-management .pm-new-headline { --pm-stat-pad:12px; }
@@ -50345,27 +49973,14 @@ table.cw-cost-warning-table {
 
 #pb-management .pm-head-split b.pm-scale-behind,
 #pb-management [data-pm-headline=newScale][data-result=below] strong { color:var(--pm-red); }
-@container pm-closure (1480px <= width < 1680px) {
-  #pb-management .pm-head-business:has([data-pm-headline=newScale]) { --pm-stat-pad:12px; }
+/* 月度仅看新品实绩，不展示按季度、年度计算的达成率。 */
+@container pm-closure (width >= 870px) {
+  #pb-management [data-pm-monthly=true] .pm-head-business { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #pb-management [data-pm-monthly=true] .pm-head-business > section:nth-child(3) { border-top:0; }
+  #pb-management [data-pm-monthly=true] .pm-head-business > section:nth-child(3)::before { content:""; }
 }
-@container pm-closure (width >= 1480px) {
-  #pb-management .pm-head-business:has([data-pm-headline=newScale]) {
-    grid-template-columns:minmax(350px,1.18fr) repeat(4,minmax(0,1fr));
-  }
-}
-@container pm-closure (1050px <= width < 1480px) {
-  #pb-management .pm-head-business:has([data-pm-headline=newScale]) { grid-template-columns:repeat(6,minmax(0,1fr)); }
-  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section { grid-column:span 3; }
-  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section:nth-child(n+3) {
-    grid-column:span 2; border-top:1px solid var(--pm-rule);
-  }
-  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section:nth-child(3)::before { content:none; }
-}
-@container pm-closure (655px <= width < 1050px) {
-  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section:first-child { grid-column:1/-1; }
-  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section:nth-child(2) { border-top:1px solid var(--pm-rule); }
-  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section:nth-child(3)::before { content:""; }
-  #pb-management .pm-head-business:has([data-pm-headline=newScale]) > section:nth-child(4)::before { content:none; }
+@container pm-closure (655px <= width < 870px) {
+  #pb-management [data-pm-monthly=true] .pm-head-business > section:nth-child(3) { grid-column:1/-1; }
 }
 
 /* 采购部汇总的两排经营指标，保留人员卡片原有密度。 */
@@ -50382,8 +49997,6 @@ table.cw-cost-warning-table {
 }
 #pb-management #pm-personnel-totals .pm-head-completion { row-gap:13px; }
 #pb-management #pm-personnel-totals .pm-head-business .pm-head-split { padding-top:15px; }
-#pb-management #pm-personnel-totals .pm-sales-overview { row-gap:12px; }
-#pb-management #pm-personnel-totals .pm-sales-targets { row-gap:6px; }
 @container pm-closure (width >= 1220px) {
   #pb-management #pm-personnel-totals .pm-head-business { grid-auto-rows:minmax(202px,auto); }
   #pb-management #pm-personnel-totals .pm-head-products { grid-auto-rows:minmax(182px,auto); }
