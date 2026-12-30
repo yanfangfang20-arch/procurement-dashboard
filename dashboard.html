@@ -7120,7 +7120,7 @@ function pmNewPerformance(scope, { byProject, costProjects, uniqueBuyer, memberB
   const scaleRate = (row, goal) => newScaleAchievement(row.gsvCents,row.profitRate,Math.round(goal.gsv * 1e6),goal.margin);
   const business = [
     {key:"gsv",title:"新品 GSV",actual:totals.gsvCents/1e6,goal:overallGoal.gsv,
-      digits:1,unit:"w",parts:types.map(p=>({origin:p.origin,actual:p.gsvCents/1e6}))},
+      digits:1,unit:"W",parts:types.map(p=>({origin:p.origin,actual:p.gsvCents/1e6}))},
     {key:"gsvShare",title:"新品GSV占比",unit:"%",digits:1,
       overallGsv:pmOverallGsv(selection,chain),
       actual:synced_nspGsvShare(totals.gsvCents,allGsv),
@@ -7226,7 +7226,7 @@ function renderPmHeadline(business, assessments, label, period, mode) {
       ${rate != null ? `<span class="pm-head-rate">达成率 ${$(rate,1)}%</span>` : ""}
     </div>`;
     if (key === "gsvShare") {
-      const amount = Number.isFinite(overallGsv) ? $(overallGsv,monthly || !Number.isInteger(overallGsv) ? 1 : 0)+"万元" : "—";
+      const amount = Number.isFinite(overallGsv) ? $(overallGsv,monthly || !Number.isInteger(overallGsv) ? 1 : 0)+"W" : "—";
       const hint = Number.isFinite(actual) ? "竖线表示当前新品 GSV 占比 "+fmt(actual) : "暂无新品 GSV 占比";
       return `<section data-pm-headline="gsvShare">
         ${heading}
