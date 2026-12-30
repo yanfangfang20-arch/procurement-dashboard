@@ -6749,10 +6749,12 @@ function pmSavingsGroup(scope) {
         }).join("")}
       </div>`;
     }
+    const heading = `<div class="pm-combined-title"><h4>${pmGroupIcon("savings")}降本增效<button type="button" class="metric-help" data-manual-metric-help data-preserve-terms aria-label="查看降本增效统计口径" data-metric-rule="降本增效统计口径" data-pm-activity-rules="savings" data-pm-prototype="${prototype}"></button></h4>
+        </div>`;
     return `<section class="pm-combined-group pm-activity" data-pm-group="savings" aria-label="降本增效">
+      ${name === null ? heading : ""}
       <div class="pm-saving-summary">
-        <div class="pm-combined-title"><h4>${pmGroupIcon("savings")}降本增效<button type="button" class="metric-help" data-manual-metric-help data-preserve-terms aria-label="查看降本增效统计口径" data-metric-rule="降本增效统计口径" data-pm-activity-rules="savings" data-pm-prototype="${prototype}"></button></h4>
-        </div>
+        ${name === null ? "" : heading}
         <div class="pm-saving-overview" data-metric-help-disabled data-preserve-terms>
           <div class="pm-saving-actual">
             <span>${periodLabel} 总降本额（实际）</span>
@@ -6996,6 +6998,12 @@ function openPmPerformanceDetails(trigger, selection, onChange) {
   const totalLabel = owner ? owner + "汇总" : "部门汇总";
   const subtitle = [totalLabel, chain !== "all" && chain].filter(Boolean).join(" · ");
   trigger.focus({preventScroll:true});
+  if (trigger.dataset.pmPerformanceDetail === "returns") {
+    pbNspLive_nspOpenAssessment(null,"all",null,"returns",{
+      source:selection, filters:pmReturnFilters(chain,type), totalLabel
+    });
+    return;
+  }
   if (trigger.dataset.pmPerformanceDetail === "costPass") {
     const projects = buyers.costProjects.filter(project => !owner || buyers.byProject.get(String(project.id)) === owner);
     const read = scope => {
@@ -7154,8 +7162,93 @@ function pmNewPerformance(scope, { byProject, costProjects, uniqueBuyer, memberB
       {key:"sa",title:"新品SA级数量",actual:saProducts.length,goal:targetCount(["S","A"]),
         digits:0,unit:"个",parts:pmLaunchOrigins.map(origin=>({origin,actual:saProducts.filter(row=>row.origin === origin).length}))}
     ];
-    return renderPmHeadline(department ? business : [], assessments, label, period, mode);
+    return {
+      headline:renderPmHeadline(department ? business : [], department ? [] : assessments, label, period, mode),
+      performance:department ? renderPmProductPerformance(assessments,selection,period,chain,categories) : ""
+    };
   };
+}
+
+
+// 仅汇总卡使用新品表现表。退货明细与表内统计共用所选周期、链群和项目类型。
+function pmReturnFilters(chain, type = "all") {
+  return {
+    allowed:chain === "all" ? null : [chain], category:chain, developmentType:type,
+    query:"", season:"all", origin:"all", brand:"all", channel:"all", status:"all", price:"all"
+  };
+}
+function renderPmProductPerformance(assessments, selection, period, chain, categories) {
+  const {mode} = selection;
+  const {period:term, cutoff} = pbNspLive_nspAssessmentQuery(selection,period.annual ? "year" : "quarter");
+  const returns = pbNspLive_nspAssessmentData(term,cutoff,pmReturnFilters(chain),"returns");
+  const range = T(selection);
+  const series = _o(selection,()=>pbNspLive_nspCategoryRows("all",range,chain),"new");
+  const typed = (rows, origin) => origin ? rows.filter(row=>row.developmentType === origin) : rows;
+  function returnRate(origin) {
+    const rows = typed(returns.rows,origin);
+    return pmLaunchRate({passed:rows.filter(pbNspLive_nspAssessmentPassed).length,total:rows.length});
+  }
+  const byKey = new Map(assessments.map(item=>[item.key,item]));
+  const rates = [
+    byKey.get("salesSuccess"), byKey.get("onTimeLaunch"), byKey.get("costPass"),
+    {key:"returns",title:"新品退货目标达成率",goal:returns.assessment.target,actual:returns.summary.rate,
+      parts:pmLaunchOrigins.map(origin=>({origin,actual:returnRate(origin)}))}
+  ];
+  const format = (value, percent=false, target=false) => Number.isFinite(value)
+    ? $(value,percent && !(target && Number.isInteger(value)) ? 1 : 0) + (percent ? "%" : "") : "—";
+  const result = (value,goal) => pbNspLive_goalMissed(value,goal) ? ' class="is-below"' : "";
+  const pair = (value,goal) => `<b${result(value,goal)}>${format(value)}</b><span class="pm-new-quota"> / ${format(goal)}</span>`;
+  function rateValue({key,title}, value, origin = "整体") {
+    const text = format(value,true);
+    if (key === "onTimeLaunch" || !Number.isFinite(value)) return text;
+    return `<button type="button" data-pm-performance-detail="${key}" aria-haspopup="dialog" aria-label="查看${origin}${title}明细，实际值${text}">${text}</button>`;
+  }
+  function rateRow(item) {
+    const {key,title,actual,goal,parts} = item;
+    return `<div role="row" data-pm-performance="${key}">
+      <span role="rowheader">${title}${key === "salesSuccess" ? "" : pmNewHelp(key,title)}</span>
+      ${pmLaunchOrigins.map(origin=>`<span role="cell" data-pm-origin="${origin}">${rateValue(item,parts.find(part=>part.origin===origin)?.actual,origin)}</span>`).join("")}
+      <span role="cell"${result(actual,goal)}>${rateValue(item,actual)}</span>
+      <span role="cell">${format(goal,true,true)}</span>
+    </div>`;
+  }
+  const listing = (origin = "") => ({
+    origin, actual:pbNspLive_kpmNewLaunchCount(typed(series,origin),range.start,range.cutoff),
+    goal:pbNspLive_ptListingGoal(selection,categories,origin)
+  });
+  const launched = listing();
+  // SA 实际数沿用采购部按 SPU 去重的结果，目标按考核周期读取 S、A 两级配置。
+  function saGoal(origin = "") {
+    const {S,A} = pbNspLive_ptGradeGoals(term,origin);
+    return Og([S,A]).value;
+  }
+  const sa = byKey.get("sa"), goal = saGoal();
+  const rate = goal > 0 ? sa.actual / goal * 100 : null;
+  return `<section class="pm-combined-group pm-new-performance" data-pm-group="new-performance" aria-label="新品表现"
+    data-pm-monthly="${mode === "month"}" data-pm-annual="${period.annual}" data-pm-cutoff="${period.end}" data-metric-help-disabled data-preserve-terms>
+    <div class="pm-combined-title"><h4>${pmGroupIcon("launch")}新品表现${pmNewHelp("performance","新品表现")}</h4><span>数量为实际 / 目标</span></div>
+    <div class="pm-new-table-wrap">
+      <div class="pm-new-table" role="table" aria-label="新品表现统计">
+        <div role="row">${["指标",...pmLaunchOrigins,"整体","目标"].map(name=>`<span role="columnheader">${name}</span>`).join("")}</div>
+        ${rates.map(rateRow).join("")}
+        <div role="row" data-pm-performance="listing">
+          <span role="rowheader">新品上市数</span>
+          ${pmLaunchOrigins.map(listing).map(({origin,actual,goal})=>`<span role="cell" data-pm-origin="${origin}">${pair(actual,goal)}</span>`).join("")}
+          <span role="cell"${result(launched.actual,launched.goal)}>${format(launched.actual)}</span>
+          <span role="cell">${format(launched.goal)}</span>
+        </div>
+      </div>
+    </div>
+    <div class="pm-sa-summary">
+      <div class="pm-sa-progress"><strong>SA 目标达成率${pmNewHelp("saProgress","SA 目标达成率")}</strong>
+        <b${result(rate,100)}>${format(rate,true)}</b>${rate == null ? "" : '<span class="pm-new-quota">目标 100%</span>'}
+      </div>
+      <div class="pm-sa-counts"><span>SA 新品数</span>
+        ${sa.parts.map(({origin,actual})=>`<span data-pm-origin="${origin}">${origin} ${pair(actual,saGoal(origin))}</span>`).join("")}
+        <span>合计 ${pair(sa.actual,goal)}</span>
+      </div>
+    </div>
+  </section>`;
 }
 
 function pmNewHelp(key, title) {
@@ -7247,7 +7340,7 @@ function renderPmHeadline(business, assessments, label, period, mode) {
   const missed = assessments.filter(m=>Number.isFinite(m.actual) && Number.isFinite(m.goal) && m.actual < m.goal).length;
   return `<div class="pm-new-headline" data-pm-monthly="${monthly}" data-pm-annual="${period.annual}" data-pm-cutoff="${period.end}" data-metric-help-disabled data-preserve-terms aria-label="${h(label)}经营指标">
     ${business.length ? `<div class="pm-head-business">${business.map(item=>metric(item,monthly || item.key === "gsvShare")).join("")}</div>` : ""}
-    <div class="pm-head-products" role="group" aria-label="新品考核${missed ? `，${missed} 项未达标` : ""}">${assessments.map(item=>metric(item,false)).join("")}</div>
+    ${assessments.length ? `<div class="pm-head-products" role="group" aria-label="新品考核${missed ? `，${missed} 项未达标` : ""}">${assessments.map(item=>metric(item,false)).join("")}</div>` : ""}
   </div>`;
 }
 
@@ -7399,11 +7492,11 @@ function getPmProjectData(period, chain) {
   return { buyers, summary };
 }
 
-// 规划只汇总六个展示项，避免普通、专项与原品质整改总数重复计算。
-function pmPlanningStarts(source) {
+// 汇总规划只计自研、自选、迭代和创新。个人卡片保留两类品质整改。
+function pmPlanningStarts(source, corrections = pmCorrectionKinds) {
   return [
     ...[0,1,2,4].map(index => source?.initiated?.[index]),
-    ...pmCorrectionKinds.map((_, index) => source?.correctionStarts?.[index])
+    ...corrections.map((_, index) => source?.correctionStarts?.[index])
   ];
 }
 
@@ -7419,8 +7512,9 @@ function renderPmProjectGroup({ label, summary, unavailable }, row, department) 
   const source = department ? summary : row;
   const goals = source?.targets;
   const targetScope = department || unavailable ? "" : row?.targetChains?.join("、") || "所选范围内无分配";
-  const types = ["自研", "自选", "迭代", "创新", ...pmCorrectionKinds.map(kind => "品质" + kind)];
-  const starts = pmPlanningStarts(source), targets = pmPlanningStarts(goals);
+  const corrections = department ? [] : pmCorrectionKinds;
+  const types = ["自研", "自选", "迭代", "创新", ...corrections.map(kind => "品质" + kind)];
+  const starts = pmPlanningStarts(source,corrections), targets = pmPlanningStarts(goals,corrections);
   const launches = [0,1].map(index => source?.launched?.[index]);
   const launchTargets = [0,1].map(index => goals?.launched?.[index]);
   const sum = values => values.every(Number.isFinite) ? values.reduce((a,b) => a+b,0) : null;
@@ -7579,8 +7673,9 @@ function procurementPersonnelPanel(selected) {
     const showLifecycle = name === null || (person && [
       ...pmPlanningStarts(person), ...person.launched.slice(0, 2)
     ].some(count => count > 0));
-    return `${launchBand(name)}<div class="pm-totals-groups">
-      <div class="pm-metric-row">${savings(name)}</div>
+    const {headline,performance} = launchBand(name);
+    return `${headline}<div class="pm-totals-groups">
+      <div class="pm-metric-row${performance ? " pm-results-row" : ""}">${performance}${savings(name)}</div>
       <div class="pm-metric-row pm-performance-row">
         ${render("selection")}${render("supplier")}${showLifecycle ? render("project") : ""}
       </div>
@@ -9873,7 +9968,7 @@ if (se.parentElement?.matches(".rm-role-dialog")) {
 function renderPmHeadlineHelp(panel, trigger) {
   const {pmNewHelp:key, metricRule:title} = trigger.dataset;
   // 说明沿用这张卡片的考核周期和截止日，独立于「新品专项」页面的筛选。
-  const {pmAnnual, pmMonthly, pmCutoff} = trigger.closest(".pm-new-headline").dataset;
+  const {pmAnnual, pmMonthly, pmCutoff} = trigger.closest("[data-pm-cutoff]").dataset;
   const annual = pmAnnual === "true";
   if (key === "salesSuccess") {
     pbNspAssessmentHelp(panel, {annual, end:pmCutoff, showListHint:false});
@@ -9890,7 +9985,21 @@ function renderPmHeadlineHelp(panel, trigger) {
       Nt(definitions, "dd", text);
     }
   }
-  if (key === "newScale") {
+  if (key === "performance") {
+    explain("整体按全部纳入记录计算，包含未区分自研、自选的记录。", [
+      ["考核周期", (pmMonthly === "true" ? "本季" : span) + "截至 " + pmCutoff + "。"],
+      ["销售成功率", "首次销售成功的新品数 ÷ 纳入考核的新品数，按产品简称去重。"],
+      ["新品上市数", (pmMonthly === "true" ? "本月" : span) + "首次上市的产品简称数，目标取对应的上品计划。"]
+    ]);
+  } else if (key === "returns") {
+    const [formula,...rows] = pbNspLive_nspCardRule(title,annual ? "year" : "quarter");
+    explain(formula,rows);
+  } else if (key === "saProgress") {
+    explain("SA 新品数 ÷ S、A 两级目标数合计 × 100%", [
+      ["SA 新品数", span + "首次上市、全平台评级为 S 级或 A 级的新品，按 SPU 去重。"],
+      ["目标达成率", "实际数达到目标数时为 100%，目标为空或为 0 时不计算。"]
+    ]);
+  } else if (key === "newScale") {
     body.classList.add("pm-scale-rule");
     const [formula, ...rows] = pbNspLive_nspCardRule(title, annual ? "year" : "quarter");
     explain(formula, rows);
@@ -10214,11 +10323,12 @@ if (e.hasAttribute("data-pm-project-rules")) {
   const goal = window.__PB_MANAGEMENT_RUNTIME__.personnel.iterationLaunchTarget?.({ ...scope, person });
   const planned = Number.isFinite(goal);
   const chains = e.dataset.pmProjectRules;
-  Nt(body, "p", "立项数合计为自研、自选、迭代、创新、品质普通整改和品质专项整改之和。上品数合计为自研和自选之和。立项达成率 = 实际立项数 ÷ 目标立项数 × 100%。", "metric-rule-note");
+  const startTypes = person ? "自研、自选、迭代、创新、品质普通整改和品质专项整改" : "自研、自选、迭代和创新";
+  Nt(body, "p", "立项数合计为" + startTypes + "之和。上品数合计为自研和自选之和。立项达成率 = 实际立项数 ÷ 目标立项数 × 100%。", "metric-rule-note");
   const list = Ej(body, [
     { title: "迭代上品数" },
     { title: "统计范围", description: "按立项日期统计立项数，按实际完成日期统计上品数，剔除已暂停和已取消的项目。项目按责任采购归属，无法唯一归属的只计入部门。下市 SKU 数取产品规划下市记录，仅在部门汇总展示。" },
-    { title: "目标来源", description: "自研和自选的立项、上品目标，迭代、创新及两类品质整改的立项目标，以及下市目标，均取自「产品规划」。立项目标为 0 或未配置时，达成率显示「—」。" },
+    { title: "目标来源", description: "自研和自选的立项、上品目标，" + (person ? "迭代、创新及两类品质整改" : "迭代和创新") + "的立项目标，以及下市目标，均取自「产品规划」。立项目标为 0 或未配置时，达成率显示「—」。" },
     { title: "个人目标", description: "立项、上品按链群月度计划分配给责任采购，下市目标在链群内按人均分。季度和年度逐月合计。" + (chains ? "本人目标链群包括" + chains + "。" : "") }
   ]);
   const note = Nt(list.firstElementChild, "p", "实际 ", "metric-rule-note");
@@ -50030,7 +50140,7 @@ table.cw-cost-warning-table {
   #pb-management :is(.pm-head-business,.pm-head-products) > section + section::before { content:none; }
 }
 
-/* 采购部汇总的两排经营指标，保留人员卡片原有密度。 */
+/* 采购部汇总的经营指标，保留人员卡片原有密度。 */
 #pb-management #pm-personnel-totals .pm-new-headline {
   --pm-summary-inset:clamp(20px,1.35cqi,26px);
   --pm-summary-gap:clamp(17px,1.15cqi,22px);
@@ -50046,7 +50156,6 @@ table.cw-cost-warning-table {
 #pb-management #pm-personnel-totals .pm-head-business .pm-head-split { padding-top:15px; }
 @container pm-closure (width >= 1220px) {
   #pb-management #pm-personnel-totals .pm-head-business { grid-auto-rows:minmax(202px,auto); }
-  #pb-management #pm-personnel-totals .pm-head-products { grid-auto-rows:minmax(182px,auto); }
 }
 
 #pb-management .pm-performance-row { grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.12fr); }
@@ -50139,20 +50248,20 @@ table.cw-cost-warning-table {
   font-size:var(--table-body-size,14px); line-height:20px; font-weight:400; white-space:nowrap;
 }
 #pb-management .pm-indicators { display:grid; flex:1; min-width:0; }
-/* 上新、管理指标与风险表共用标题和行分隔，保留各业务的状态颜色。 */
+/* 管理指标与风险表共用表头和悬停底色，仅风险表保留行分隔线。 */
 #pb-management .pm-metric-row :is(.pm-indicators table,.pm-combined-matrix,.pm-risk-matrix) thead tr > th {
   background:#f3f7fd; height:36px; font-size:var(--pm-label); color:var(--pm-text-dim); font-weight:500;
 }
 #pb-management .pm-risk-matrix thead th:first-child { border-radius:6px 0 0 6px; }
 #pb-management .pm-risk-matrix thead th:last-child { border-radius:0 6px 6px 0; }
-#pb-management .pm-metric-row :is(.pm-indicators table,.pm-combined-matrix,.pm-risk-matrix) tbody tr + tr > :is(th,td) {
+#pb-management .pm-metric-row .pm-risk-matrix tbody tr + tr > :is(th,td) {
   border-top:1px solid var(--pm-row-line);
 }
 #pb-management .pm-metric-row :is(.pm-indicators table,.pm-combined-matrix,.pm-risk-matrix) tbody tr:is(:hover,:focus-within) > :is(th,td) {
   background:#f5f9ff;
 }
-#pb-management .pm-metric-row :is(.pm-combined-matrix) tfoot tr > :is(th,td) {
-  background:#f5f8fe; border-top:1px solid var(--pm-rule); font-weight:600;
+#pb-management .pm-metric-row .pm-combined-matrix tfoot tr > :is(th,td) {
+  background:#f5f8fe; font-weight:600;
 }
 #pb-management .pm-metric-row .pm-indicators table tbody tr > :is(td,th) { height:31px; }
 #pb-management .pm-indicators td .pm-activity-actual { font-size:14px; }
@@ -50444,6 +50553,86 @@ table.cw-cost-warning-table {
   #pb-management .pm-saving-list { --saving-inset:4px; --saving-row:42px; --saving-header:38px; font-size:var(--pm-meta); }
   #pb-management .pm-saving-list .pm-saving-unit { margin-left:2px; font-size:11px; }
 }
+/* 汇总中的新品表现与降本增效并排。人员卡片仍使用原有考核区。 */
+#pb-management .pm-results-row {
+  grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+  --pm-results-head:38px;
+}
+#pb-management .pm-new-performance { container:pm-products / inline-size; color:var(--pm-text-strong); font-size:var(--pm-label); }
+#pb-management .pm-new-performance .pm-combined-title { justify-content:space-between; }
+#pb-management .pm-new-performance .pm-combined-title > span { color:var(--pm-text-dim); white-space:nowrap; }
+#pb-management .pm-new-table-wrap { overflow-x:auto; scrollbar-width:thin; flex:1; display:flex; }
+#pb-management .pm-new-table {
+  flex:1; min-width:428px; display:grid; grid-template-rows:var(--pm-results-head) repeat(5,minmax(38px,1fr));
+  grid-template-columns:minmax(162px,1.95fr) repeat(2,minmax(69px,1fr)) minmax(72px,1.1fr) minmax(56px,.72fr);
+}
+#pb-management .pm-new-table [role=row] {
+  grid-column:1/-1; display:grid; grid-template-columns:subgrid; align-items:center; white-space:nowrap;
+}
+#pb-management .pm-new-table [role=row]:first-child {
+  background:var(--pm-card-fill); color:var(--pm-text-dim); border-radius:6px;
+}
+#pb-management .pm-new-table [role=row] > span {
+  padding-inline:clamp(5px,1.6cqi,12px); text-align:right; line-height:18px;
+}
+#pb-management .pm-new-table [role=row] > span:first-child,
+#pb-management .pm-sa-progress strong { display:flex; gap:6px; align-items:center; text-align:left; }
+#pb-management .pm-new-table [role=row] > span:nth-child(4) { border-left:1px solid var(--pm-rule); font-weight:600; }
+#pb-management .pm-new-table [role=cell]:last-child, #pb-management .pm-new-quota { color:var(--pm-text-dim); font-weight:400; }
+#pb-management .pm-new-table [data-pm-performance]:hover { background:var(--pm-card-fill); }
+#pb-management .pm-new-performance .is-below { color:var(--pm-red); }
+#pb-management .pm-new-performance [data-pm-origin] b { font-weight:500; }
+#pb-management .pm-sa-summary {
+  margin-top:10px; padding:0 12px; background:var(--pm-card-fill); border-radius:6px;
+}
+#pb-management .pm-sa-summary > div { display:flex; align-items:center; min-height:41px; gap:12px; white-space:nowrap; }
+#pb-management .pm-sa-progress { border-bottom:1px solid var(--pm-rule); }
+#pb-management .pm-sa-progress strong { margin-right:auto; font-weight:600; }
+#pb-management .pm-sa-progress b { font-size:var(--type-body,14px); font-weight:600; }
+#pb-management .pm-sa-progress .pm-new-quota { font-size:var(--pm-meta); }
+#pb-management .pm-sa-counts { justify-content:space-between; }
+#pb-management .pm-results-row > [data-pm-group=savings].pm-combined-group {
+  grid-template-columns:minmax(225px,31%) minmax(0,1fr); grid-template-rows:auto 1fr;
+  --saving-header:var(--pm-results-head);
+}
+#pb-management .pm-results-row [data-pm-group=savings] > .pm-combined-title { grid-column:1/-1; }
+#pb-management .pm-results-row .pm-saving-actual { border-radius:6px 0 0; }
+#pb-management .pm-results-row .pm-saving-list { --saving-inset:clamp(5px,1.25cqi,14px); }
+@container pm-products (width < 500px) {
+  #pb-management .pm-new-table [role=row] > span { padding-inline:4px; }
+  #pb-management .pm-sa-summary > div { flex-wrap:wrap; gap:6px 10px; padding-block:8px; }
+}
+@container pm-products (width < 340px) {
+  #pb-management .pm-new-performance .pm-combined-title { flex-wrap:wrap; }
+  #pb-management .pm-sa-summary .pm-sa-counts { display:grid; grid-template-columns:repeat(3,auto); }
+  #pb-management .pm-sa-counts > span:first-child { grid-column:1/-1; }
+}
+@container pm-closure (920px <= width < 1140px) {
+  #pb-management .pm-results-row { grid-template-columns:minmax(428px,2fr) minmax(0,3fr); }
+  #pb-management .pm-results-row .pm-saving-summary { border-right:0; }
+  #pb-management .pm-results-row .pm-saving-overview {
+    grid-template-columns:1.15fr 1fr; grid-template-rows:auto; align-items:center;
+    background:var(--pm-card-fill); border-radius:6px;
+  }
+  #pb-management .pm-results-row .pm-saving-actual { background:none; padding-block:12px; }
+  #pb-management .pm-results-row .pm-saving-figures { border-left:1px solid var(--pm-rule); }
+  #pb-management .pm-results-row .pm-saving-figures > div { min-height:36px; border:0; background:none; }
+  #pb-management .pm-results-row .pm-saving-list [role=row]:is(:first-child,[data-pm-saving-row=total]) { border-radius:6px; }
+  #pb-management .pm-results-row .pm-saving-list { --saving-row:39px; --saving-total:41px; }
+}
+@container pm-closure (width < 920px) {
+  #pb-management .pm-results-row { grid-template-columns:minmax(0,1fr); gap:18px; }
+  #pb-management .pm-metric-row.pm-results-row > .pm-combined-group + .pm-combined-group::before { content:none; }
+  #pb-management .pm-totals-groups .pm-results-row > [data-pm-group=savings] { border-top:1px solid var(--pm-rule); padding-top:16px; }
+}
+@container pm-closure (width < 1140px) {
+  #pb-management .pm-results-row > [data-pm-group=savings].pm-combined-group {
+    gap:12px;
+    grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto 1fr;
+  }
+  #pb-management .pm-results-row > [data-pm-group=savings] > .pm-combined-title { margin-bottom:0; }
+  #pb-management .pm-results-row .pm-saving-actual { border-radius:6px 6px 0 0; }
+}
 #dialogbody table.pm-savings-details { width:100%; min-width:980px; table-layout:fixed; }
 #dialogbody .pm-savings-details :is(th,td) { padding:11px 14px; text-align:left; white-space:normal; overflow-wrap:anywhere; }
 #dialogbody .pm-savings-details th { position:sticky; top:0; z-index:2; background:var(--color-bg-table-header,#f5f8fc); }
@@ -50477,7 +50666,6 @@ table.cw-cost-warning-table {
 #pb-management .pm-project-stages .pm-combined-matrix thead th { height:36px; background:#f3f7fd; }
 #pb-management .pm-project-stages .pm-combined-matrix thead th:first-child { border-radius:6px 0 0 6px; }
 #pb-management .pm-project-stages .pm-combined-matrix thead th:last-child { border-radius:0 6px 6px 0; }
-#pb-management .pm-project-stages .pm-combined-matrix tfoot :is(th,td) { border-top:1px solid var(--pm-rule); }
 #pb-management .pm-project-stages .pm-combined-matrix tfoot th { color:var(--pm-text-strong); font-weight:600; }
 #pb-management .pm-planning-rate { color:var(--pm-text-strong); font-weight:600; }
 #pb-management .pm-planning-rate[data-result=below] { color:var(--pm-red); }
