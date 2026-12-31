@@ -8943,6 +8943,9 @@ function projectCostWarningRows(range) {
     }
     const linkedSpus = projectCostSpus(project);
     const chainName = qt(project) || "";
+    const brand = project.brand || (Number.isInteger(product?.brand) ? Oe[product.brand] : product?.brand) || "";
+    const season = project.season || project.attribute || product?.attribute ||
+      Wl([project.name, ...linkedSpus.map(spu => spu.name)].join(" "));
     for (const {id, supplier, version, prices, quote, date, approvalTime, reviewDate, reviewClock} of groups.values()) {
       if (range && date < range.start) continue;
       const projectType = quoteProductTypes.get(project.type) || quoteProductTypes.get(product?.developmentType) || "";
@@ -8950,7 +8953,7 @@ function projectCostWarningRows(range) {
         id, projectId:project.id, type:0, projectQuote:true, name:project.name, image:project.image || product?.image,
         linkedSpus, spuId:project.spuId, productCode:project.spuCode, model:project.model, productType:projectType,
         owner:String(quote.buyer || supplierProjectBuyer(project)), supplier, version, chain:project.chain, chainName,
-        salesChannels:pbSalesChannelValue(project) ?? pbProjectReferenceChannels(project), season:project.season || project.attribute,
+        salesChannels:pbSalesChannelValue(project) ?? pbProjectReferenceChannels(project), brand, season,
         category:chainName, source:projectQuoteSource, ...prices, date, approvalTime, reviewDate, reviewClock
       };
       if (!$t(row)) continue;
@@ -9846,21 +9849,26 @@ function p2(initialType = Ip, {
   const dropdown = (name, label, options, selected) => `<label class="unified-input-group">
     <span class="unified-field-name">${label}</span>
     <select id="cw-${name}" aria-label="${label}">
-      <option value="">全部</option>
+      <option value="${type === 0 && name !== "season" ? "all" : ""}">全部</option>
       ${options.map(value => `<option value="${h(value)}"${value === selected ? " selected" : ""}>${h(value)}</option>`).join("")}
     </select>
   </label>`;
 
-  const searchLabel = type === 0 ? "搜索采购、产品、版本、供应商、SPU" : "采购人员 / 产品 / 供应商";
+  const searchLabel = type === 0 ? "责任采购 / 产品 / 供应商" : "采购人员 / 产品 / 供应商";
+  let productType = type === 0 ? productFilters.productType ?? window.__PROCUREMENT_COST_WARNING__.selectedProductType : "";
+  const brands = type === 0 ? ci(activeCostWarningRows(0).map(row => row.brand)).sort((a,b) => a.localeCompare(b, "zh-CN")) : [];
+  const projectTypes = type === 0 ? `<div class="period-segment" id="cw-product-type" role="group" aria-label="产品类型">
+    ${["", ...costWarningProductTypes].map(value => `<button type="button" data-cw-product-type="${value}" aria-pressed="${productType === value}">${value || "全部"}</button>`).join("")}
+  </div>` : "";
   V("成本管控预警 · 全部", `<div class="pm-metric-detail" id="cw-list">
     <div class="cw-toolbar ui-business-filters" data-keep-filter-order>
+      ${projectTypes}
       <input id="cw-query" type="search" value="${h(query)}" placeholder="${searchLabel}" aria-label="${searchLabel}">
       <div class="cw-product-filters" role="group" aria-label="产品预警筛选">
-        ${type === 0 ? dropdown("product-type", "产品类型", costWarningProductTypes,
-          productFilters.productType ?? window.__PROCUREMENT_COST_WARNING__.selectedProductType) : ""}
-        ${dropdown("category", "类目", ce.chains, initialCategory)}
-        ${type === 0 ? "" : dropdown("season", "季品", costLedgerSeasons, productFilters.season)}
-        ${dropdown("buyer", "责任采购", initialBuyer ? [initialBuyer] : [], initialBuyer)}
+        ${type === 0 ? dropdown("brand", "品牌", brands, productFilters.brand) : ""}
+        ${dropdown("category", type === 0 ? "链群" : "类目", ce.chains, initialCategory)}
+        ${dropdown("season", "季品", type === 0 ? ce.seasons : costLedgerSeasons, productFilters.season)}
+        ${type === 0 ? "" : dropdown("buyer", "责任采购", initialBuyer ? [initialBuyer] : [], initialBuyer)}
       </div>
       ${hasCostPeriod(type) ? '<div class="pb-warning-date-period" role="group" hidden></div>' : ""}
     </div>
@@ -9871,14 +9879,14 @@ function p2(initialType = Ip, {
   const drawer = b("#cw-list");
   const search = drawer.querySelector("#cw-query");
   const filterGroup = drawer.querySelector(".cw-product-filters");
-  const productTypeSelect = filterGroup.querySelector("#cw-product-type");
+  const typeGroup = drawer.querySelector("#cw-product-type");
+  const brandSelect = filterGroup.querySelector("#cw-brand");
   const categorySelect = filterGroup.querySelector("#cw-category");
   const seasonSelect = filterGroup.querySelector("#cw-season");
   const buyerSelect = filterGroup.querySelector("#cw-buyer");
   const table = drawer.querySelector("#cw-table");
   const pager = drawer.querySelector("#cw-pages");
   const buyerName = record => String(record.owner ?? "").trim();
-  const filterValues = () => ({ category: categorySelect.value, season: seasonSelect?.value, buyer: buyerSelect.value });
 
   function updateBuyers(records, selected) {
     const buyers = [...new Set([selected, ...records.map(buyerName)].filter(Boolean))]
@@ -9891,19 +9899,22 @@ function p2(initialType = Ip, {
 
   function paint() {
     const keyword = search.value.trim();
-    const { category, season, buyer } = filterValues();
-    const productType = productTypeSelect?.value;
+    const category = type === 0 ? dt(categorySelect) : categorySelect.value;
+    const brand = brandSelect ? dt(brandSelect) : "all";
+    const season = seasonSelect.value, buyer = buyerSelect?.value;
     const allRows = activeCostWarningRows(type, selectedPeriod());
     const records = productType ? allRows.filter(row => quoteWarningProductType(row) === productType) : allRows;
-    updateBuyers(records, buyer);
+    if (buyerSelect) updateBuyers(records, buyer);
     const rows = records.filter(record => {
-      if (category && !facets.matches(record.chainName || record.chain, category)) return false;
+      if (type === 0) {
+        if (!ye(brand, record.brand) || !ye(category, record.chainName)) return false;
+      } else if (category && !facets.matches(record.chainName || record.chain, category)) return false;
       if (buyer && buyerName(record) !== buyer) return false;
       if (season) {
         const value = season === "两季品" ? quoteManagementFeeScope(record) : costLedgerSeason(record);
         if (value !== season) return false;
       }
-      const matchText = [record.owner, record.name, record.model, type === 0 ? record.version : "", record.supplier, record.category,
+      const matchText = [record.owner, record.name, record.model, record.brand, type === 0 ? record.version : "", record.supplier, record.category,
         record.categoryLevel3, record.quoteSpec, record.quoteMarket, record.source,
         ...(record.linkedSpus || []).flatMap(spu => [spu.name, spu.code])].join(" ");
       return !keyword || matchText.toLowerCase().includes(keyword.toLowerCase());
@@ -9914,7 +9925,7 @@ function p2(initialType = Ip, {
     page = Math.min(Math.max(1, page), Math.max(1, Math.ceil(ordered.length / pageSize)));
     const pageRows = ordered.slice((page - 1) * pageSize, page * pageSize);
     const emptyMessage = type === 1 && !Object.keys(procurementFeeTargets).length ? quoteRateMissingMessage
-      : keyword || category || season || buyer || productType ? "暂无符合筛选条件的预警" : "当前范围暂无此类预警";
+      : keyword || Be(category).length || Be(brand).length || season || buyer || productType ? "暂无符合筛选条件的预警" : "当前范围暂无此类预警";
     renderCostWarningTable(table, pageRows, { type, emptyMessage, sort });
     pager.innerHTML = tt(ordered.length, page, pageSize, { sizeKey: "cw-pages" });
     if (type === 0 && ordered.length !== rows.length) {
@@ -9944,7 +9955,19 @@ function p2(initialType = Ip, {
     if (focus && String(type) === key) it.querySelector("[data-drawer-tab]")?.focus({ preventScroll: true });
   };
   search.addEventListener("input", () => { page = 1; paint(); });
-  filterGroup.addEventListener("change", () => { page = 1; renderType(); });
+  typeGroup?.addEventListener("click", event => {
+    const button = event.target.closest("[data-cw-product-type]");
+    if (!button || button.dataset.cwProductType === productType) return;
+    productType = button.dataset.cwProductType;
+    for (const choice of typeGroup.querySelectorAll("button")) choice.setAttribute("aria-pressed", String(button === choice));
+    page = 1;
+    paint();
+  });
+  filterGroup.addEventListener("change", event => {
+    if (!event.target.matches("select")) return;
+    page = 1;
+    renderType();
+  });
   table.addEventListener("pb:fee-targets-updated", () => { if (type === 1) paint(); });
   table.addEventListener("click", event => {
     const heading = event.target.closest("[data-cw-warning-sort]");
@@ -41281,6 +41304,23 @@ table.cw-cost-warning-table {
 #pb-risk #pb-risk-panel-2 > .rhead > .pb-cost-product-types { flex: none; }
 #pb-risk #pb-risk-panel-2 > .rhead:not(:has(> .pb-warning-date-period)) > .link { margin-inline-start:auto; }
 #cw-list[data-metric-detail-tab="0"] #cw-query { max-width:100%; }
+#cw-list #cw-product-type {
+  order:-2; flex:none; height:36px; padding:3px; gap:2px; background:#eff3f9;
+}
+#cw-list #cw-product-type button { width:54px; padding:0; line-height:30px; font-size:13px; }
+#cw-list #cw-product-type button:not([aria-pressed="true"]) { color:#647896; }
+#cw-list[data-metric-detail-tab="0"] .ui-business-search { flex:1 1 200px; min-width:0; max-width:360px; }
+#cw-list[data-metric-detail-tab="0"] .cw-product-filters > :is(.pf-multi, .unified-input-group) {
+  flex:0 0 140px; min-width:0; width:140px;
+}
+#cw-list[data-metric-detail-tab="0"] .cw-product-filters select:not([hidden]) { flex:1; min-width:0; }
+#cw-list[data-metric-detail-tab="0"] .cw-product-filters .pf-multi-value { padding-inline:4px 20px; }
+#cw-list[data-metric-detail-tab="0"] .cw-product-filters .pf-multi-option { justify-content:flex-start; }
+@media (max-width: 1310px) {
+  #cw-list[data-metric-detail-tab="0"] .cw-product-filters > :is(.pf-multi, .unified-input-group) {
+    flex-basis:124px; width:124px;
+  }
+}
 @media (min-width: 881px) and (max-width: 1299px) {
   #pb-risk #pb-risk-panel-4 > .rhead > .pb-risk-filter-shell { flex: 1 1 calc(100% - 140px); }
   #pb-risk #pb-risk-panel-4 > .rhead > .pb-risk-chain-group { padding-inline-start: 0; border: 0; }
