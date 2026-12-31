@@ -9664,7 +9664,7 @@ function projectCostGroup(versions) {
   // 采购、供应商和审批时间可能因版本不同而不同。仅相同字段跨行显示。
   const sameBuyer = versions.every(row => row.owner === first.owner);
   const sameSupplier = versions.every(row => row.supplier === first.supplier);
-  const sameTime = versions.every(row => row.reviewDate === first.reviewDate && row.reviewClock === first.reviewClock);
+  const sameDate = versions.every(row => row.reviewDate === first.reviewDate);
   const lines = versions.map((record, index) => {
     function cell(content, shared, cls) {
       if (shared && index) return "";
@@ -9675,8 +9675,7 @@ function projectCostGroup(versions) {
     const buyer = cell(h(record.owner || "—") + category, sameBuyer, "cw-quote-buyer");
     const supplier = cell(h(record.supplier || "—"), sameSupplier, "cw-quote-supplier");
     const date = record.reviewDate.slice(2).replaceAll("-", "/");
-    const clock = record.reviewClock ? `<small class="cw-cost-warning-code">${record.reviewClock}</small>` : "";
-    const approval = cell(`<time datetime="${record.reviewDate}">${date}</time>${clock}`, sameTime, "cw-approval");
+    const approval = cell(`<time datetime="${record.reviewDate}">${date}</time>`, sameDate, "cw-approval");
     const amounts = costWarningNumbers(record).map(price => `<td class="cw-quote-money">${price}</td>`).join("");
     const spu = index ? "" : cell(projectCostSpuCell(record), true, "cw-quote-spu");
     return `<tr>${product}${buyer}${supplier}${approval}<td class="cw-quote-version">${h(record.version || "—")}</td>${amounts}${spu}</tr>`;
@@ -9929,11 +9928,11 @@ function p2(initialType = Ip, {
     const byAudit = usesCostAuditPeriod(type);
     if (hasCostPeriod(type)) mountWarningDatePeriod(drawer.querySelector(".pb-warning-date-period"), "cost-" + type, drawerPeriods,
       () => { page = 1; renderType(); });
-    b("#dialogsub").textContent = (type === 0 ? [Ne(selectedPeriod()), categorySelect.value, projectQuoteSource] : [
+    b("#dialogsub").textContent = type === 0 ? "" : [
       byAudit ? "审核日期 " + Ne(selectedPeriod()) : Ne(period),
       "截至 " + (byAudit ? T(selectedPeriod()).cutoff : eC(period).cutoff), categorySelect.value,
       type === 3 && hasImportedCostQuotes() ? costQuoteSource : Io === "demo" ? "模拟数据，仅供演示" : "手工导入台账"
-    ]).filter(Boolean).join(" · ");
+    ].filter(Boolean).join(" · ");
     paint();
     table.querySelector(".cw-cost-warning-scroll").scrollLeft = 0;
     b("#dialogbody").scrollTop = 0;
