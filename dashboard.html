@@ -49664,9 +49664,9 @@ table.cw-cost-warning-table {
 #pb-management .pm-metric-chains button:is(:hover,[aria-pressed="true"]) {
   color:#1677ff; background:#eff5ff; border-color:#dce9fb;
 }
-#pb-management .pm-summary-chain { padding-right:12px; border-right:1px solid #c2d7f3; }
+#pb-management .pm-summary-chain { padding-right:12px; }
 @media(min-width:960px) {
-  #pb-management .pm-metric-people { padding-left:16px; border-left:1px solid #e3eaf4; flex-basis:0; }
+  #pb-management .pm-metric-people { padding-left:16px; flex-basis:0; }
 }
 @media(max-width:959px) {
   #pb-management .pm-metric-chains { flex:1 0 100%; }
@@ -49736,9 +49736,6 @@ table.cw-cost-warning-table {
   min-width:0; position:relative; container:pm-stat / inline-size;
   display:flex; flex-direction:column; justify-content:space-between; gap:14px;
   padding:17px var(--pm-stat-pad) 18px;
-}
-#pb-management :is(.pm-head-business,.pm-head-products) > section + section::before {
-  content:""; position:absolute; inset:17px auto 17px 0; width:1px; background:var(--pm-rule);
 }
 #pb-management .pm-head-main {
   display:flex; align-items:center; gap:5px clamp(7px,2.5cqi,13px); flex-wrap:wrap;
@@ -49815,7 +49812,7 @@ table.cw-cost-warning-table {
 }
 #pb-management .pm-head-split [data-pm-origin]:nth-child(2) { padding-right:clamp(7px,4cqi,20px); }
 #pb-management .pm-head-split [data-pm-origin]:nth-child(3) {
-  padding-left:clamp(7px,4cqi,20px); border-left:1px solid var(--pm-rule);
+  padding-left:clamp(7px,4cqi,20px);
 }
 #pb-management .pm-head-split [data-pm-origin]:nth-child(4) { grid-column:1/-1; }
 #pb-management .pm-head-split b { color:var(--pm-text-strong); font-weight:600; font-size:var(--pm-label); margin-left:auto; }
@@ -49839,13 +49836,11 @@ table.cw-cost-warning-table {
 }
 @container pm-closure (width < 1220px) {
   #pb-management :is(.pm-head-business,.pm-head-products) { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  #pb-management :is(.pm-head-business,.pm-head-products) > section:nth-child(3)::before { content:none; }
   #pb-management :is(.pm-head-business,.pm-head-products) > section:nth-child(n+3) { border-top:1px solid var(--pm-rule); }
 }
 @container pm-closure (width < 655px) {
   #pb-management :is(.pm-head-business,.pm-head-products) { grid-template-columns:minmax(0,1fr); }
   #pb-management :is(.pm-head-business,.pm-head-products) > section + section { border-top:1px solid var(--pm-rule); }
-  #pb-management :is(.pm-head-business,.pm-head-products) > section + section::before { content:none; }
 }
 
 /* 采购部汇总的经营指标，保留人员卡片原有密度。 */
@@ -49856,9 +49851,6 @@ table.cw-cost-warning-table {
 #pb-management #pm-personnel-totals .pm-new-headline [data-pm-headline] {
   padding-block:var(--pm-summary-inset);
   row-gap:var(--pm-summary-gap);
-}
-#pb-management #pm-personnel-totals .pm-new-headline section + section::before {
-  inset-block:var(--pm-summary-inset);
 }
 #pb-management #pm-personnel-totals .pm-head-completion { row-gap:13px; }
 #pb-management #pm-personnel-totals .pm-head-business .pm-head-split { padding-top:15px; }
@@ -49873,7 +49865,6 @@ table.cw-cost-warning-table {
   #pb-management .pm-performance-row > :nth-child(3) {
     grid-column:1/-1; border-top:1px solid var(--pm-rule); padding-top:16px;
   }
-  #pb-management .pm-metric-row.pm-performance-row > .pm-combined-group:nth-child(3)::before { content:none; }
 }
 /* 采购部关键指标按行排列，整行共用分隔线。 */
 #pb-management .pm-quote-personnel-panel .pm-totals-groups {
@@ -49881,14 +49872,6 @@ table.cw-cost-warning-table {
 }
 #pb-management .pm-metric-row {
   display:grid; align-items:stretch; gap:20px var(--pm-space);
-}
-/* 同排模块之间的竖线居中放在网格间隙内，不占用指标宽度。 */
-@container pm-closure (width > 700px) {
-  #pb-management .pm-metric-row > .pm-combined-group + .pm-combined-group { position:relative; }
-  #pb-management .pm-metric-row:where(:not(.pm-results-row)) > .pm-combined-group + .pm-combined-group::before {
-    content:""; position:absolute; inset-block:0; left:calc(var(--pm-space) / -2);
-    width:1px; background:var(--pm-rule); pointer-events:none;
-  }
 }
 #pb-management .pm-performance-row {
   margin-top:20px; border-top:1px solid var(--pm-rule); padding-top:16px;
@@ -50233,7 +50216,6 @@ table.cw-cost-warning-table {
 }
 /* 较窄时汇总与列表上下排列，宽屏则共享表头、末行和合计行的高度。 */
 @container pm-closure (width >= 950px) {
-  #pb-management .pm-saving-summary { border-right:1px solid var(--pm-rule); }
   #pb-management .pm-saving-list [role=row]:first-child { border-radius:0 6px 0 0; }
   #pb-management .pm-saving-list [role=row][data-pm-saving-row=total] { border-radius:0 0 6px; }
 }
@@ -50249,7 +50231,6 @@ table.cw-cost-warning-table {
       align-items:center; background:#f7faff; border-radius:0 0 6px 6px;
     }
     #pb-management .pm-saving-actual { background:transparent; }
-    #pb-management .pm-saving-figures { border-left:1px solid var(--pm-rule); }
     #pb-management .pm-saving-figures > div:nth-child(n) { border:0; background:transparent; }
   }
 }
@@ -50285,7 +50266,7 @@ table.cw-cost-warning-table {
 }
 #pb-management .pm-new-table [role=row] > span:first-child,
 #pb-management .pm-sa-progress strong { display:flex; gap:6px; align-items:center; text-align:left; }
-#pb-management .pm-new-table [role=row] > span:nth-child(4) { border-left:1px solid var(--pm-rule); font-weight:600; }
+#pb-management .pm-new-table [role=row] > span:nth-child(4) { font-weight:600; }
 #pb-management .pm-new-table [role=cell]:last-child, #pb-management .pm-new-quota { color:var(--pm-text-dim); font-weight:400; }
 #pb-management .pm-new-table [data-pm-performance]:hover { background:var(--pm-card-fill); }
 #pb-management .pm-new-performance .is-below { color:var(--pm-red); }
@@ -50317,13 +50298,11 @@ table.cw-cost-warning-table {
 }
 @container pm-closure (920px <= width < 1140px) {
   #pb-management .pm-results-row { grid-template-columns:minmax(428px,2fr) minmax(0,3fr); }
-  #pb-management .pm-results-row .pm-saving-summary { border-right:0; }
   #pb-management .pm-results-row .pm-saving-overview {
     grid-template-columns:1.15fr 1fr; grid-template-rows:auto; align-items:center;
     background:var(--pm-card-fill); border-radius:6px;
   }
   #pb-management .pm-results-row .pm-saving-actual { background:none; padding-block:12px; }
-  #pb-management .pm-results-row .pm-saving-figures { border-left:1px solid var(--pm-rule); }
   #pb-management .pm-results-row .pm-saving-figures > div { min-height:36px; border:0; background:none; }
   #pb-management .pm-results-row .pm-saving-list [role=row]:is(:first-child,[data-pm-saving-row=total]) { border-radius:6px; }
   #pb-management .pm-results-row .pm-saving-list { --saving-row:39px; --saving-total:41px; }
@@ -50513,7 +50492,6 @@ table.cw-cost-warning-table {
   #pb-management .pm-followup-row .pm-project-risks { grid-column:1/-1; }
 }
 @container pm-closure (700px < width <= 960px) {
-  #pb-management .pm-metric-row > .pm-combined-group:nth-child(3)::before { content:none; }
   #pb-management .pm-followup-row { grid-template-columns:minmax(400px,1fr) minmax(0,1fr); }
   #pb-management .pm-followup-row::before {
     content:""; grid-column:1/-1; grid-row:2; border-top:1px solid var(--pm-rule);
@@ -52277,7 +52255,6 @@ body :is(
 #pb-management .pm-pc-deck{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-radius:9px;border:1px solid #e2ebfa;background:linear-gradient(180deg,#f6f9ff,#fff 90%)}
 #pb-management .pm-pc-business{background:linear-gradient(110deg,#ebf3ff,#f6f9ff);border-color:#e0ebfc}
 #pb-management .pm-pc-deck>section{position:relative;--pm-inside:clamp(10px,1vw,19px);padding:15px var(--pm-inside) 13px;display:grid;grid-template-rows:22px 42px 24px 24px 64px;align-items:center;grid-template-columns:minmax(0,1fr);container:pm-pc-stat / inline-size}
-#pb-management .pm-pc-deck>section+section:before{content:"";width:1px;position:absolute;inset:18px auto 18px 0;background:#dce6f7}
 #pb-management .pm-pc-deck h5{display:flex;align-items:center;gap:7px;margin:0;font-weight:600!important;font-size:14px!important;line-height:22px;color:#172f50;white-space:nowrap}
 #pb-management .pm-pc-deck strong{display:flex;align-items:baseline;white-space:nowrap;font-size:clamp(23px,1.45vw,29px);line-height:32px;font-weight:600;letter-spacing:-.45px}
 #pb-management .pm-pc-deck small{color:var(--pm-text-dim,#7184a4);font-weight:400;white-space:nowrap;font-size:12px}
@@ -52332,13 +52309,11 @@ body :is(
 @container pm-closure (700px < width <= 960px){
  #pb-management .pm-followup-row{grid-template-columns:repeat(2,minmax(0,1fr))}
  #pb-management .pm-followup-row [data-pm-group=quote]{grid-column:1/-1}
- #pb-management .pm-followup-row [data-pm-group=task-closure]::before{display:none}
- #pb-management .pm-followup-row>.pm-combined-group.pm-pc-risks::before{content:""}
 }
 @container pm-risk (width < 488px){
  #pb-management .pm-followup-row .pm-pc-risks dl{grid-template-columns:1fr;grid-template-rows:repeat(3,1fr);padding:0 16px;text-align:left;min-height:155px}
  #pb-management .pm-pc-risks dl>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
- #pb-management .pm-followup-row .pm-pc-risks dl>div+div{border-left:0;border-top:1px solid #f4e4d2}
+ #pb-management .pm-followup-row .pm-pc-risks dl>div+div{border-top:1px solid #f4e4d2}
  #pb-management .pm-pc-risks dd{padding:0;white-space:nowrap}
  #pb-management .pm-pc-risks .pm-project-pair :is(.red,.orange){font-size:16px}
 }
@@ -52357,7 +52332,6 @@ body :is(
 #pb-management .pm-pc-foot{display:flex;gap:12px;align-items:center;font-size:13px;padding:10px 12px;background:#f4f8ff;border-radius:6px;margin-top:10px;color:#60718e}
 #pb-management .pm-pc-foot strong{color:var(--pm-text-strong);margin-right:auto;font-weight:600;font-size:14px}
 #pb-management .pm-pc-risks dl{display:grid;align-content:center;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:22px 0;text-align:center;background:#fffbf6;border-radius:8px;border:1px solid #f5e8d9;min-height:112px}
-#pb-management .pm-pc-risks dl>div+div{border-left:1px solid #f4e4d2}
 #pb-management .pm-pc-risks dt{font-size:14px;color:#627695;line-height:22px}
 #pb-management .pm-pc-risks dd{margin:0;padding-top:7px}
 #pb-management .pm-pc-risks .pm-project-pair{color:#97a8bf;font-size:18px;font-weight:500}
